@@ -1,8 +1,9 @@
 import AppKit
 import SwiftUI
 
+/// Every style is a set of cells; only their shape and order differ.
 enum IconStyle: String, CaseIterable, Identifiable {
-    case cells, solid, classic, capsule, ring, line
+    case bars, pack, slant, dots, grid, stack
     var id: Self { self }
     var label: String { rawValue.capitalized }
 }
@@ -14,11 +15,9 @@ struct BatteryIcon: Equatable {
     var plug: Plug
     var showsNumber: Bool
     var isLow: Bool
-    var style = IconStyle.cells
+    var style = IconStyle.bars
     /// Off keeps charging black and white. Low is always red.
     var usesColour = true
-    /// Replaces the percentage in the Line style.
-    var label: String?
 
     init(power: PowerSnapshot, state: PowerState, showsNumber: Bool) {
         percent = power.percent
@@ -43,20 +42,13 @@ struct BatteryIcon: Equatable {
         if isLow { return .systemRed }
         guard plug == .charging, usesColour else { return nil }
         return NSColor(name: nil) { appearance in
-            // Digits cut out of the body are light on a light menu bar, so the green has to be deeper there.
+            // System green is too pale on a light menu bar.
             appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? .systemGreen : NSColor(srgbRed: 0.12, green: 0.54, blue: 0.23, alpha: 1)
         }
     }
 
     func image() -> NSImage {
-        let art = switch style {
-        case .solid: solid
-        case .classic: classic
-        case .capsule: capsule
-        case .ring: ring
-        case .line: line
-        case .cells: cells
-        }
+        let art = art
         let image = NSImage(size: NSSize(width: ceil(art.width), height: 16), flipped: false) { _ in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
             let ink = colour == nil ? NSColor.black : NSColor.labelColor.withAlphaComponent(1)
@@ -69,84 +61,51 @@ struct BatteryIcon: Equatable {
 
     private struct Art { var width: CGFloat; var draw: (Pen) -> Void }
     private var level: CGFloat { CGFloat(percent) / 100 }
-    private var number: String { "\(percent)" }
 
     // MARK: Styles
 
-    /// After iOS 27: one soft body, the number cut out, the bolt in place of the tip.
-    private var solid: Art {
-        let body = CGRect(x: 0, y: 1.5, width: showsNumber && percent >= 100 ? 30 : 26, height: 13)
-        return Art(width: body.maxX + (plug == .none ? 3 : 9)) { pen in
-            pen.body(body, radius: 4.6, level: level, empty: 0.68)
-            if showsNumber { pen.cut(Words(number, size: 11.5, weight: .bold), centredIn: body) }
-            if plug == .none { pen.tip(after: body, opacity: percent >= 100 ? 1 : 0.68) }
-            else { pen.bolt(at: CGPoint(x: body.maxX + 5.1, y: 8), opacity: plug == .charging ? 1 : 0.55) }
+    /// The cells from first to last, each at y 1 to 15. Sideways cells fill from the left, the others from the bottom.
+    private var shape: (cells: [CGPath], width: CGFloat, sideways: Bool) {
+        func round(_ rect: CGRect, _ radius: CGFloat) -> CGPath { CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil) }
+        let five = (0..<5).map(CGFloat.init)
+        switch style {
+        case .bars:
+            return (five.map { round(CGRect(x: $0 * 5.3, y: 2, width: 3.6, height: 12), 1.5) }, 24.8, false)
+        case .pack: // a battery, cut into cells
+            return (five.map {
+                let left: CGFloat = $0 == 0 ? 3.6 : 0.7, right: CGFloat = $0 == 4 ? 3.6 : 0.7
+                return UnevenRoundedRectangle(topLeadingRadius: left, bottomLeadingRadius: left, bottomTrailingRadius: right, topTrailingRadius: right, style: .continuous)
+                    .path(in: CGRect(x: $0 * 5.5, y: 2, width: 4.5, height: 12)).cgPath
+            }, 26.5, true)
+        case .slant:
+            return (five.map {
+                let x = $0 * 5.5, path = CGMutablePath()
+                let corners = [CGPoint(x: x, y: 2), CGPoint(x: x + 3.8, y: 2), CGPoint(x: x + 6.8, y: 14), CGPoint(x: x + 3, y: 14)]
+                path.move(to: CGPoint(x: x + 1.9, y: 2))
+                for index in 1...4 { path.addArc(tangent1End: corners[index % 4], tangent2End: corners[(index + 1) % 4], radius: 1) }
+                path.closeSubpath()
+                return path
+            }, 28.8, false)
+        case .dots:
+            return (five.map { CGPath(ellipseIn: CGRect(x: $0 * 6.4, y: 5.5, width: 5, height: 5), transform: nil) }, 30.6, true)
+        case .grid: // ten cells, a tenth each
+            return (five.flatMap { column in [2, 8.5].map { round(CGRect(x: column * 5.5, y: $0, width: 4.5, height: 5.5), 1.2) } }, 26.5, false)
+        case .stack:
+            return (five.map { round(CGRect(x: 0, y: 1 + $0 * 3, width: 16, height: 2), 0.9) }, 16, true)
         }
     }
 
-    /// Apple's own Mac icon, with the percentage beside it in the menu bar's type.
-    private var classic: Art {
-        let words = Words(showsNumber ? "\(percent)%" : "", size: 13, weight: .medium)
-        let body = CGRect(x: words.width > 0 ? words.width + 5 : 0, y: 2, width: 23, height: 12)
-        return Art(width: body.maxX + 3) { pen in
-            pen.write(words, x: 0)
-            pen.body(body, radius: 4, level: level, empty: 0.46)
-            pen.tip(after: body, opacity: percent >= 100 ? 1 : 0.46)
-            if plug != .none { pen.bolt(at: CGPoint(x: body.midX, y: 8), scale: 1.22, opacity: plug == .charging ? 1 : 0.7, gap: 1.1) }
-        }
-    }
-
-    /// After One UI 8.5: a full pill without a tip. The bolt is cut out like the digits.
-    private var capsule: Art {
-        let plugged = plug != .none
-        let body = CGRect(x: 0, y: 1, width: (showsNumber ? (percent >= 100 ? 33 : 29) : 27) + (plugged && showsNumber ? 6 : 0), height: 14)
-        return Art(width: body.width) { pen in
-            pen.body(body, radius: 7, level: level, empty: 0.68)
-            if showsNumber { pen.cut(Words(number, size: 11.5, weight: .bold), centredIn: body.offsetBy(dx: plugged ? 3.6 : 0, dy: 0)) }
-            if plugged { pen.cutBolt(at: CGPoint(x: showsNumber ? 8.6 : body.midX, y: 8), scale: 0.84, opacity: plug == .charging ? 1 : 0.4) }
-        }
-    }
-
-    /// A gauge like the ones on Apple Watch.
-    private var ring: Art {
-        let words = Words(showsNumber ? "\(percent)%" : "", size: 13, weight: .medium)
-        return Art(width: 15 + (words.width > 0 ? words.width + 5 : 0)) { pen in
-            pen.ring(centre: CGPoint(x: 7.5, y: 8), radius: 6.2, width: 2.5, level: level)
-            if plug != .none { pen.bolt(at: CGPoint(x: 7.5, y: 8), scale: 0.62, opacity: plug == .charging ? 1 : 0.55) }
-            pen.write(words, x: 20)
-        }
-    }
-
-    /// Just the number, with the level as a line under it.
-    private var line: Art {
-        let words = Words(label ?? (showsNumber ? "\(percent)%" : ""), size: 11, weight: .semibold)
-        let bolt: CGFloat = plug == .none ? 0 : 7, width = max(24, words.width + bolt)
-        guard words.width > 0 else {
-            let bar = CGRect(x: 0, y: 5.5, width: 24, height: 5)
-            return Art(width: bar.width + (bolt > 0 ? 9 : 0)) { pen in
-                pen.body(bar, radius: 2.5, level: level, empty: 0.34)
-                if bolt > 0 { pen.bolt(at: CGPoint(x: bar.maxX + 5.1, y: 8), scale: 0.85, opacity: plug == .charging ? 1 : 0.55) }
-            }
-        }
-        return Art(width: width) { pen in
-            let start = (width - words.width - bolt) / 2
-            pen.write(words, x: start, baseline: 6.4)
-            if bolt > 0 { pen.bolt(at: CGPoint(x: start + words.width + 4.4, y: 10.3), scale: 0.7, opacity: plug == .charging ? 1 : 0.55) }
-            pen.body(CGRect(x: 0, y: 1, width: width, height: 3), radius: 1.5, level: level, empty: 0.34)
-        }
-    }
-
-    /// Five cells that empty one after another.
-    private var cells: Art {
-        let words = Words(showsNumber ? "\(percent)%" : "", size: 13, weight: .medium)
-        let end: CGFloat = 5 * 3.6 + 4 * 1.7, bolt: CGFloat = plug == .none ? 0 : 9
+    private var art: Art {
+        let words = Words(showsNumber ? "\(percent)%" : ""), shape = shape
+        let end = shape.width + (style == .pack ? 3 : 0), bolt: CGFloat = plug == .none ? 0 : 9
         return Art(width: end + bolt + (words.width > 0 ? words.width + 5 : 0)) { pen in
-            for index in 0..<5 {
-                let cell = CGRect(x: CGFloat(index) * 5.3, y: 2, width: 3.6, height: 12)
+            for (index, cell) in shape.cells.enumerated() {
+                let part = min(1, max(0, level * CGFloat(shape.cells.count) - CGFloat(index)))
                 // Half cells at most: a thinner sliver reads as dirt, not as charge.
-                let part = min(1, max(0, level * 5 - CGFloat(index)))
-                pen.cell(cell, level: index == 0 && part < 1 ? max(0.25, part) : (part * 2).rounded() / 2)
+                let half = shape.cells.count > 5 ? part.rounded() : (part * 2).rounded() / 2
+                pen.cell(cell, level: index == 0 ? max(shape.cells.count > 5 ? 1 : 0.35, half) : half, sideways: shape.sideways)
             }
+            if style == .pack { pen.tip(after: CGRect(x: 0, y: 2, width: shape.width, height: 12), opacity: percent >= 100 ? 1 : 0.3) }
             if plug != .none { pen.bolt(at: CGPoint(x: end + 5.1, y: 8), opacity: plug == .charging ? 1 : 0.55) }
             pen.write(words, x: end + bolt + 5)
         }
@@ -158,16 +117,14 @@ struct BatteryIcon: Equatable {
         let line: CTLine
         let width: CGFloat
         let capHeight: CGFloat
-        let ink: CGRect
 
-        init(_ text: String, size: CGFloat, weight: NSFont.Weight) {
-            let font = NSFont.monospacedDigitSystemFont(ofSize: size, weight: weight)
+        init(_ text: String) {
+            let font = NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .medium)
             line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [
-                .font: font, .kern: size < 13 ? -0.2 : 0, .init(kCTForegroundColorFromContextAttributeName as String): true,
+                .font: font, .init(kCTForegroundColorFromContextAttributeName as String): true,
             ]))
             width = text.isEmpty ? 0 : CTLineGetTypographicBounds(line, nil, nil, nil)
             capHeight = font.capHeight
-            ink = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
         }
     }
 
@@ -176,26 +133,14 @@ struct BatteryIcon: Equatable {
         let ink: NSColor
         let fill: NSColor
 
-        func body(_ rect: CGRect, radius: CGFloat, level: CGFloat, empty: CGFloat) {
+        func cell(_ path: CGPath, level: CGFloat, sideways: Bool) {
+            let rect = path.boundingBoxOfPath
             context.saveGState()
-            context.addPath(Path(roundedRect: rect, cornerRadius: radius, style: .continuous).cgPath)
-            context.clip()
-            context.setFillColor(ink.withAlphaComponent(empty).cgColor)
-            context.fill(rect)
-            let full = CGRect(x: rect.minX, y: rect.minY, width: max(2, rect.width * level), height: rect.height)
-            context.clear(full)
-            context.setFillColor(fill.cgColor)
-            context.fill(full)
-            context.restoreGState()
-        }
-
-        func cell(_ rect: CGRect, level: CGFloat) {
-            context.saveGState()
-            context.addPath(CGPath(roundedRect: rect, cornerWidth: 1.5, cornerHeight: 1.5, transform: nil))
+            context.addPath(path)
             context.clip()
             context.setFillColor(ink.withAlphaComponent(0.3).cgColor)
             context.fill(rect)
-            let full = CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height * level)
+            let full = CGRect(x: rect.minX, y: rect.minY, width: rect.width * (sideways ? level : 1), height: rect.height * (sideways ? 1 : level))
             context.clear(full)
             context.setFillColor(fill.cgColor)
             context.fill(full)
@@ -211,62 +156,23 @@ struct BatteryIcon: Equatable {
             context.restoreGState()
         }
 
-        func ring(centre: CGPoint, radius: CGFloat, width: CGFloat, level: CGFloat) {
-            context.setLineWidth(width)
-            context.setLineCap(.round)
-            context.setStrokeColor(ink.withAlphaComponent(0.3).cgColor)
-            context.strokeEllipse(in: CGRect(x: centre.x - radius, y: centre.y - radius, width: radius * 2, height: radius * 2))
-            context.setStrokeColor(fill.cgColor)
-            context.addArc(center: centre, radius: radius, startAngle: .pi / 2, endAngle: .pi / 2 - .pi * 2 * max(0.02, level), clockwise: true)
-            context.strokePath()
-        }
-
-        func write(_ words: Words, x: CGFloat, baseline: CGFloat? = nil) {
+        func write(_ words: Words, x: CGFloat) {
             guard words.width > 0 else { return }
             context.setFillColor(ink.cgColor)
-            context.textPosition = CGPoint(x: x, y: baseline ?? 8 - words.capHeight / 2)
+            context.textPosition = CGPoint(x: x, y: 8 - words.capHeight / 2)
             CTLineDraw(words.line, context)
         }
 
-        /// Centred by the drawn shapes, not the advance widths, so a 1 or a 7 doesn't look off to one side.
-        func cut(_ words: Words, centredIn rect: CGRect) {
-            context.setBlendMode(.destinationOut)
-            context.setFillColor(.black)
-            context.textPosition = CGPoint(x: rect.midX - words.ink.midX, y: rect.midY - words.capHeight / 2)
-            CTLineDraw(words.line, context)
-            context.setBlendMode(.normal)
-        }
-
-        /// A gap clears a hairline around the bolt where it lies on top of the body, as Apple does.
-        func bolt(at centre: CGPoint, scale: CGFloat = 1, opacity: CGFloat, gap: CGFloat = 0) {
-            let path = Self.bolt(at: centre, scale: scale)
-            if gap > 0 {
-                context.setBlendMode(.destinationOut)
-                context.setFillColor(.black)
-                context.setStrokeColor(.black)
-                context.setLineWidth(gap * 2)
-                context.setLineJoin(.round)
-                context.addPath(path)
-                context.drawPath(using: .fillStroke)
-                context.setBlendMode(.normal)
-            }
+        func bolt(at centre: CGPoint, opacity: CGFloat) {
             context.setFillColor(ink.withAlphaComponent(opacity).cgColor)
-            context.addPath(path)
+            context.addPath(Self.bolt(at: centre))
             context.fillPath()
         }
 
-        func cutBolt(at centre: CGPoint, scale: CGFloat, opacity: CGFloat) {
-            context.setBlendMode(.destinationOut)
-            context.setFillColor(CGColor(gray: 0, alpha: opacity))
-            context.addPath(Self.bolt(at: centre, scale: scale))
-            context.fillPath()
-            context.setBlendMode(.normal)
-        }
-
-        private static func bolt(at centre: CGPoint, scale: CGFloat) -> CGPath {
+        private static func bolt(at centre: CGPoint) -> CGPath {
             let points: [(CGFloat, CGFloat)] = [(1.2, 5.6), (-3.5, -0.8), (-0.4, -0.8), (-1.2, -5.6), (3.5, 0.8), (0.4, 0.8)]
             let path = CGMutablePath()
-            path.addLines(between: points.map { CGPoint(x: centre.x + $0.0 * scale, y: centre.y + $0.1 * scale) })
+            path.addLines(between: points.map { CGPoint(x: centre.x + $0.0, y: centre.y + $0.1) })
             path.closeSubpath()
             return path
         }

@@ -7,7 +7,7 @@ A calm menu bar battery for macOS 26 and later. It cannot go on the App Store be
 - Done means `./check.sh` passes. Look at it too:
   - `Cellbar --demo NAME [--open power|apps|health|limit] [--settings] [--light|--dark]` shows invented data. Names are in `Sources/Demo.swift`.
   - `--demo battery --cycles 8` prints frame times while rows open and close. `--icons FILE.png` draws every menu bar icon.
-  - `-iconStyle ring` starts in another style without saving it, `--menu` opens the right-click menu.
+  - `-iconStyle grid` starts in another style without saving it, `--menu` opens the right-click menu.
   - `--panel [SECONDS]` opens the real panel without a click. Any click elsewhere closes it, so capture quickly.
 
 ## Where numbers come from
@@ -25,7 +25,7 @@ A calm menu bar battery for macOS 26 and later. It cannot go on the App Store be
 - No SMC writes and no privileged helper.
 - Never show a number the hardware didn't give. Say "Not available" or call it an estimate.
 - Text sits on the system material; Liquid Glass is for buttons only.
-- Menu bar icon: six styles in `BatteryIcon.swift` (Cells is the default), picked in Settings or the right-click menu. Shared rules: flat, no outlined digits, nothing squeezed in, green only while charging (can be switched off), red only when low. Already tried and rejected: thin outlines, outlined digits, dark digits on mid-grey, a bolt crammed beside the number.
-- Quit and Open at Login must stay reachable from both the gear and the right-click menu.
+- Menu bar icon: six styles in `BatteryIcon.swift`, every one a set of cells (Bars is the default). Shared rules: flat, no outlines, the number beside the cells, green only while charging (can be switched off), red only when low. Already tried and rejected: a number inside the battery, thin outlines, a bolt crammed beside the number, styles that aren't cells.
+- The gear opens the Settings page directly, never a menu. Quit and Open at Login must stay on that page and in the right-click menu.
 
 History is in `~/Library/Application Support/Cellbar`.

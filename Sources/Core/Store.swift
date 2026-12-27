@@ -60,7 +60,7 @@ final class Store {
         defaults = demo == nil ? .standard : UserDefaults(suiteName: "io.github.mateuszhoffman.cellbar.demo")!
         history = History(folder: demo == nil ? History.standardFolder : nil)
         readout = Readout(rawValue: defaults.string(forKey: "readout") ?? "") ?? .percent
-        iconStyle = IconStyle(rawValue: defaults.string(forKey: "iconStyle") ?? "") ?? .cells
+        iconStyle = IconStyle(rawValue: defaults.string(forKey: "iconStyle") ?? "") ?? .bars
         usesColour = defaults.object(forKey: "usesColour") as? Bool ?? true
         alerts = defaults.bool(forKey: "alerts")
         if let demo {

@@ -149,17 +149,10 @@ private struct Footer: View {
                 HStack {
                     mainButton.disabled(store.busy)
                     Spacer()
-                    Menu {
-                        Button("Settings…") { store.showSettings(true) }.keyboardShortcut(",")
-                        Toggle("Open at Login", isOn: Binding(get: { store.opensAtLogin }, set: store.setOpensAtLogin))
-                        Button("Battery Settings…", action: store.openBatterySettings)
-                        Divider()
-                        Button("Quit Cellbar") { NSApp.terminate(nil) }.keyboardShortcut("q")
-                    } label: { Image(systemName: "gearshape").frame(height: 16) }
-                        .menuIndicator(.hidden)
-                        .fixedSize()
-                        .help("Settings, open at login, quit")
-                        .accessibilityLabel("Settings and quit")
+                    Button { store.showSettings(true) } label: { Image(systemName: "gearshape").frame(height: 16) }
+                        .keyboardShortcut(",")
+                        .help("Settings and quit")
+                        .accessibilityLabel("Settings")
                 }
                 .buttonStyle(.glass)
                 .controlSize(.large)

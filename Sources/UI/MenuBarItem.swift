@@ -54,9 +54,7 @@ final class MenuBarItem {
         var icon = BatteryIcon(power: store.power, state: store.state, showsNumber: store.readout == .percent)
         icon.style = store.iconStyle
         icon.usesColour = store.usesColour
-        // Line writes any readout above its bar; the other styles have it beside them.
-        if icon.style == .line { icon.label = words.isEmpty ? nil : words }
-        let text = icon.label == nil && store.readout != .percent ? words : ""
+        let text = store.readout == .percent ? "" : words
         guard let button = item.button, shown == nil || shown! != (icon, text) else { return }
         if shown?.icon != icon { button.image = icon.image() }
         if shown?.text != text {

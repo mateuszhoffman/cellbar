@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.0 (2026-12-27)
+
+- The six menu bar icons are now one family, all made of cells: Bars, Pack, Slant, Dots, Grid and Stack.
+- The gear opens Settings with one click. It used to open a small menu first.
+- Settings links to macOS's battery settings.
+
 ## 0.9.0 (2026-12-27)
 
 First public version.

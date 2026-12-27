@@ -34,12 +34,14 @@ struct SettingsPage: View {
             setting("Open at login", Binding(get: { store.opensAtLogin }, set: store.setOpensAtLogin))
             if let problem = store.problem { Text(problem).font(.system(size: 12)).foregroundStyle(.secondary) }
             Divider()
-            VStack(alignment: .leading, spacing: 4) {
-                Button("Hide Apple's Battery Icon…", action: store.openMenuBarSettings).buttonStyle(.link)
-                Text("Opens System Settings. Turn off Battery there.").font(.system(size: 11)).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 6) {
+                Button("Hide Apple's Battery Icon…", action: store.openMenuBarSettings)
+                Button("Battery Settings…", action: store.openBatterySettings)
+                Text("Both open System Settings.").font(.system(size: 11)).foregroundStyle(.secondary)
             }
+            .buttonStyle(.link)
             GlassEffectContainer {
-                Button("Quit Cellbar") { NSApp.terminate(nil) }.buttonStyle(.glass).controlSize(.large)
+                Button("Quit Cellbar") { NSApp.terminate(nil) }.keyboardShortcut("q").buttonStyle(.glass).controlSize(.large)
             }
         }
         .padding(16)

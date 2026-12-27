@@ -27,9 +27,9 @@ If the hardware doesn't report a number, Cellbar says "Not available". Estimates
 
 ## Six menu bar icons
 
-Pick one in Settings, or right-click the icon. Beside it you can show the percentage, time left, live watts or nothing at all.
+All of them are made of cells that empty as the battery does. Pick one in Settings, or right-click the icon. Beside it you can show the percentage, time left, live watts or nothing at all.
 
-![Cells, Solid, Classic, Capsule, Ring and Line at different charge levels](docs/icons.png)
+![Bars, Pack, Slant, Dots, Grid and Stack at different charge levels](docs/icons.png)
 
 Green means charging and red means 20% or less. A dim bolt means plugged in but not charging, for example when the battery is resting at its limit.
 

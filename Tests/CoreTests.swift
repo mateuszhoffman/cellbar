@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import Testing
 @testable import Cellbar
 
@@ -118,22 +119,18 @@ struct IconTests {
         return BatteryIcon(power: power, state: PowerState(power, limit: nil), showsNumber: true)
     }
 
-    /// One rule for Solid: every digit is cut right through a body that is bright everywhere, at any charge, charging or not.
-    @Test(arguments: [100, 89, 64, 50, 35, 22, 11, 7], [false, true]) func theNumberIsReadable(percent: Int, plugged: Bool) throws {
-        var icon = icon(percent, plugged: plugged)
-        icon.style = .solid
-        let image = icon.image()
-        let rep = try raster(image)
-        let scale = Double(rep.pixelsWide) / image.size.width
-        func opacities(_ points: ClosedRange<Int>) -> [Double] {
-            (Int(Double(points.lowerBound) * scale)..<Int(Double(points.upperBound) * scale)).flatMap { x in
-                (Int(3 * scale)..<Int(13 * scale)).map { Double(rep.colorAt(x: x, y: $0)?.alphaComponent ?? 0) }
-            }
+    /// Reads the drawn cells back: the lit share, compared with a full icon, is the level, whatever the shape.
+    @Test(arguments: IconStyle.allCases, [80, 60, 40, 20]) func litCellsMatchTheLevel(style: IconStyle, percent: Int) throws {
+        func lit(_ percent: Int) throws -> Double {
+            var icon = icon(percent)
+            icon.style = style
+            icon.showsNumber = false
+            let rep = try raster(icon.image())
+            // The tip of Pack is not a cell.
+            let pixels = (0..<(style == .pack ? 53 : rep.pixelsWide)).flatMap { x in (0..<rep.pixelsHigh).map { rep.colorAt(x: x, y: $0)?.alphaComponent ?? 0 } }
+            return Double(pixels.count { $0 > 0.65 })
         }
-        let digits = opacities(4...22)
-        #expect(digits.contains { $0 < 0.05 }, "digits are cut right through")
-        #expect(!digits.filter { $0 > 0.6 }.isEmpty, "the body around them is bright")
-        #expect(opacities(percent == 100 ? 27...28 : 23...24).allSatisfy { $0 > 0.6 }, "so is the empty end")
+        #expect(try abs(lit(percent) / lit(100) - Double(percent) / 100) < 0.05)
     }
 
     /// Whatever the style, a different level or plug state must look different, and nothing may be blank.
@@ -168,6 +165,28 @@ struct IconTests {
         #expect(!icon(50, plugged: true).image().isTemplate)
         let held = PowerSnapshot(percent: 80, pluggedIn: true)
         #expect(BatteryIcon(power: held, state: .holding(80), showsNumber: true).image().isTemplate)
+    }
+}
+
+/// Reported: the gear opened a small misaligned menu. One click has to land on the Settings page.
+struct PanelTests {
+    @Test func theGearOpensSettings() async throws {
+        let store = Store(demo: Demo(named: "battery"))
+        let host = NSHostingView(rootView: PanelView(store: store) { _ in })
+        host.frame = NSRect(x: 0, y: 0, width: PanelController.width, height: host.fittingSize.height)
+        let window = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        window.orderFrontRegardless()
+        defer { window.close() }
+        host.layoutSubtreeIfNeeded()
+        try await Task.sleep(for: .milliseconds(100))
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            window.sendEvent(try #require(NSEvent.mouseEvent(with: type, location: NSPoint(x: PanelController.width - 38, y: 28), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                             windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)))
+        }
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(store.showsSettings)
     }
 }
 
