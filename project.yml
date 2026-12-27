@@ -1,0 +1,48 @@
+name: Cellbar
+options:
+  bundleIdPrefix: io.github.mateuszhoffman
+  deploymentTarget: {macOS: "26.0"}
+  createIntermediateGroups: true
+configFiles:
+  Debug: Config.xcconfig
+  Release: Config.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    MARKETING_VERSION: "0.9.0"
+    CURRENT_PROJECT_VERSION: "1"
+    GENERATE_INFOPLIST_FILE: YES
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    ARCHS: arm64
+targets:
+  Cellbar:
+    type: application
+    platform: macOS
+    sources: [Sources]
+    settings:
+      base:
+        PRODUCT_NAME: Cellbar
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.mateuszhoffman.cellbar
+        INFOPLIST_KEY_CFBundleDisplayName: Cellbar
+        INFOPLIST_KEY_LSUIElement: YES
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
+        INFOPLIST_KEY_NSHumanReadableCopyright: "MIT License"
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/System/NativePower.h
+      configs:
+        # The test bundle can't load into an ad-hoc signed app with the hardened runtime.
+        Debug: {ENABLE_HARDENED_RUNTIME: NO}
+        Release: {ENABLE_HARDENED_RUNTIME: YES}
+  CellbarTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [Tests]
+    dependencies: [{target: Cellbar}]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.mateuszhoffman.cellbar.tests
+schemes:
+  Cellbar: {build: {targets: {Cellbar: all}}}
+  CellbarTests:
+    build: {targets: {CellbarTests: [test]}}
+    test: {targets: [CellbarTests]}

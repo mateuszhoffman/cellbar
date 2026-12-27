@@ -1,0 +1,11 @@
+name: Something is wrong
+description: A number looks off, or Cellbar misbehaves
+body:
+  - type: input
+    id: mac
+    attributes: {label: Mac model and macOS version, placeholder: "MacBook Air M4, macOS 26.4"}
+    validations: {required: true}
+  - type: textarea
+    id: what
+    attributes: {label: What happened, description: "For a wrong number, say what System Settings > Battery showed at the time. A screenshot helps."}
+    validations: {required: true}

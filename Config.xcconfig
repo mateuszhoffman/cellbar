@@ -1,0 +1,7 @@
+// Builds without an Apple account: signed "to run locally". To sign with your own certificate, so that macOS
+// remembers permissions between builds, create Local.xcconfig next to this file (git ignores it):
+//   CODE_SIGN_IDENTITY = Apple Development
+//   DEVELOPMENT_TEAM = YOURTEAMID
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY = -
+#include? "Local.xcconfig"

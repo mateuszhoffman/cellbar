@@ -1,0 +1,30 @@
+# Contributing
+
+Bug reports from other Macs help most, because Cellbar has only been run on one. Include your Mac model, macOS version and what System Settings > Battery showed at the time.
+
+## Before a pull request
+
+`./check.sh` has to pass. It generates the Xcode project, runs the tests and makes a release build.
+
+Change `project.yml`, never `Cellbar.xcodeproj`: the project file is generated and git ignores it.
+
+## Seeing every state
+
+You don't have to drain your battery to see the low screen. The app can run on invented data:
+
+```bash
+app=build/Build/Products/Release/Cellbar.app/Contents/MacOS/Cellbar
+$app --demo charging --open power --dark
+$app --demo battery --settings --light
+$app --icons icons.png
+```
+
+The other states are listed in `Sources/Demo.swift`.
+
+## Signing with your own certificate
+
+The default build is signed to run locally. macOS may treat each new build as a different app, so to keep its permissions create `Local.xcconfig` as described in `Config.xcconfig`. Git ignores that file.
+
+## Making a release
+
+Update the version in `project.yml` and the changelog, then run `./tools/release.sh`. The files land in `build/release`. The script signs without a certificate on purpose, since an Apple Development signature contains the developer's email address, and it stops if it finds personal data in the app.

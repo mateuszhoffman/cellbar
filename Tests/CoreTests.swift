@@ -1,0 +1,265 @@
+import AppKit
+import Testing
+@testable import Cellbar
+
+private let start = Date(timeIntervalSince1970: 1_800_000_000)
+private func at(_ minutes: Double) -> Date { start.addingTimeInterval(minutes * 60) }
+
+struct ForecastTests {
+    /// Replays the real pace: macOS updates the gauge once a minute.
+    private func drain(perMinute: Double, minutes: Int, from charge: Double = 4000) -> (ChargeTracker, PowerSnapshot) {
+        var tracker = ChargeTracker(), power = PowerSnapshot()
+        for minute in 0...minutes {
+            power = PowerSnapshot(date: at(Double(minute)), percent: 50, systemMinutes: 99, chargeNow: charge - Double(minute) * perMinute, chargeFull: 8000)
+            tracker.add(power)
+        }
+        return (tracker, power)
+    }
+
+    @Test func usesTheTrendOnceThereIsOne() {
+        let (tracker, power) = drain(perMinute: 20, minutes: 10)
+        #expect(tracker.forecast(power, target: 80) == Forecast(minutes: 190, target: 0, source: .trend(minutes: 10)))
+    }
+
+    @Test func usesMacOSUntilThen() {
+        let (tracker, power) = drain(perMinute: 20, minutes: 3)
+        #expect(tracker.forecast(power, target: 80) == Forecast(minutes: 99, target: 0, source: .system))
+    }
+
+    @Test func forgetsOldUse() {
+        var (tracker, power) = drain(perMinute: 60, minutes: 15)
+        for minute in 16...31 {
+            power.date = at(Double(minute)); power.chargeNow! -= 10
+            tracker.add(power)
+        }
+        #expect(tracker.rate?.perMinute == 10)
+    }
+
+    @Test func startsOverWhenPluggedIn() {
+        var (tracker, power) = drain(perMinute: 20, minutes: 10)
+        power.pluggedIn = true; power.charging = true
+        tracker.add(power)
+        #expect(tracker.rate == nil)
+        #expect(tracker.forecast(power, target: 80) == nil, "macOS's time is to 100%, so it must not be shown for an 80% limit")
+        #expect(tracker.forecast(power, target: 100)?.source == .system)
+    }
+
+    @Test func chargesTowardsTheLimit() {
+        var tracker = ChargeTracker(), power = PowerSnapshot()
+        for minute in 0...5 {
+            power = PowerSnapshot(date: at(Double(minute)), percent: 50, pluggedIn: true, charging: true, chargeNow: 4000 + Double(minute) * 80, chargeFull: 8000)
+            tracker.add(power)
+        }
+        #expect(tracker.forecast(power, target: 80)?.minutes == 25)
+        #expect(tracker.forecast(power, target: 100)!.minutes > 45, "the last part is slower")
+    }
+}
+
+struct StateTests {
+    private let limit = ChargeLimit(percent: 80, options: [80, 100], on: true, paused: false)
+
+    @Test func knowsHoldingFromStuck() {
+        #expect(PowerState(PowerSnapshot(percent: 80, pluggedIn: true), limit: limit) == .holding(80))
+        #expect(PowerState(PowerSnapshot(percent: 40, pluggedIn: true), limit: limit) == .waiting)
+        #expect(PowerState(PowerSnapshot(percent: 80, pluggedIn: true), limit: nil) == .waiting)
+        #expect(PowerState(PowerSnapshot(percent: 100, pluggedIn: true), limit: nil) == .full)
+        #expect(PowerState(PowerSnapshot(percent: 80), limit: limit) == .battery)
+    }
+
+    /// Seen on a real charger: 71 W going in while macOS still said "not charging".
+    @Test func trustsTheCurrentBeforeTheFlag() {
+        #expect(PowerReader.isCharging(flag: false, pluggedIn: true, batteryWatts: -71))
+        #expect(!PowerReader.isCharging(flag: false, pluggedIn: true, batteryWatts: 0.1))
+        #expect(!PowerReader.isCharging(flag: false, pluggedIn: true, batteryWatts: 12))
+        #expect(!PowerReader.isCharging(flag: true, pluggedIn: false, batteryWatts: 12))
+    }
+
+    @Test func aPausedLimitChargesToFull() {
+        var paused = limit
+        paused.paused = true
+        #expect(paused.target == 100)
+    }
+}
+
+struct WordingTests {
+    @Test func numbers() {
+        #expect(Wording.watts(-9.24) == "9.2 W")
+        #expect(Wording.watts(24.4) == "24 W")
+        #expect(Wording.watts(nil) == "Not available")
+        #expect(Wording.duration(64) == "1 hr 5 min")
+        #expect(Wording.duration(59) == "1 hr")
+        #expect(Wording.duration(8) == "8 min")
+        #expect(Wording.clock(64) == "1:05")
+    }
+
+    @Test func healthAdvice() {
+        #expect(Wording.health(percent: 100, cycles: 6, temperature: 26, lost: nil).contains("As good as new"))
+        #expect(Wording.health(percent: 78, cycles: 900, temperature: 26, lost: (3, 300)).contains("replacement"))
+        #expect(Wording.health(percent: 100, cycles: 6, temperature: 43, lost: nil).contains("warm"))
+        #expect(Wording.health(percent: nil, cycles: nil, temperature: nil, lost: nil).contains("isn't reporting"))
+    }
+}
+
+/// Always at 2x, so the result doesn't depend on the screen the tests run on.
+private func raster(_ image: NSImage) throws -> NSBitmapImageRep {
+    let rep = try #require(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(image.size.width) * 2, pixelsHigh: Int(image.size.height) * 2, bitsPerSample: 8,
+                                            samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+    rep.size = image.size
+    NSGraphicsContext.saveGraphicsState()
+    defer { NSGraphicsContext.restoreGraphicsState() }
+    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+    image.draw(in: NSRect(origin: .zero, size: image.size))
+    return rep
+}
+
+struct IconTests {
+    private func icon(_ percent: Int, plugged: Bool = false) -> BatteryIcon {
+        let power = PowerSnapshot(percent: percent, pluggedIn: plugged, charging: plugged)
+        return BatteryIcon(power: power, state: PowerState(power, limit: nil), showsNumber: true)
+    }
+
+    /// One rule for Solid: every digit is cut right through a body that is bright everywhere, at any charge, charging or not.
+    @Test(arguments: [100, 89, 64, 50, 35, 22, 11, 7], [false, true]) func theNumberIsReadable(percent: Int, plugged: Bool) throws {
+        var icon = icon(percent, plugged: plugged)
+        icon.style = .solid
+        let image = icon.image()
+        let rep = try raster(image)
+        let scale = Double(rep.pixelsWide) / image.size.width
+        func opacities(_ points: ClosedRange<Int>) -> [Double] {
+            (Int(Double(points.lowerBound) * scale)..<Int(Double(points.upperBound) * scale)).flatMap { x in
+                (Int(3 * scale)..<Int(13 * scale)).map { Double(rep.colorAt(x: x, y: $0)?.alphaComponent ?? 0) }
+            }
+        }
+        let digits = opacities(4...22)
+        #expect(digits.contains { $0 < 0.05 }, "digits are cut right through")
+        #expect(!digits.filter { $0 > 0.6 }.isEmpty, "the body around them is bright")
+        #expect(opacities(percent == 100 ? 27...28 : 23...24).allSatisfy { $0 > 0.6 }, "so is the empty end")
+    }
+
+    /// Whatever the style, a different level or plug state must look different, and nothing may be blank.
+    @Test(arguments: IconStyle.allCases) func everyStyleTellsStatesApart(style: IconStyle) throws {
+        func pixels(_ percent: Int, plugged: Bool = false, held: Bool = false, number: Bool) throws -> Data {
+            var icon = icon(percent, plugged: plugged)
+            if held { icon = BatteryIcon(power: PowerSnapshot(percent: percent, pluggedIn: true), state: .holding(80), showsNumber: true) }
+            icon.style = style
+            icon.showsNumber = number
+            let image = icon.image()
+            #expect(image.size.width <= 75 && image.size.height == 16)
+            return try #require(raster(image).tiffRepresentation)
+        }
+        for number in [true, false] {
+            let looks = try [pixels(100, number: number), pixels(80, number: number), pixels(40, number: number), pixels(10, number: number),
+                             pixels(80, plugged: true, number: number), pixels(80, held: true, number: number)]
+            #expect(Set(looks).count == looks.count)
+        }
+    }
+
+    @Test func theMenuHasWhatPeopleLookFor() {
+        let owner = AppMenu(store: Store(demo: Demo(named: "battery")), onSettings: {}), menu = owner.make()
+        let titles = menu.items.map(\.title)
+        #expect(["Icon Style", "Settings…", "Open at Login", "Quit Cellbar"].allSatisfy(titles.contains))
+        #expect(menu.items.first?.submenu?.items.count == IconStyle.allCases.count)
+        #expect(menu.items.filter { !$0.isSeparatorItem && $0.submenu == nil }.allSatisfy { $0.target === owner && $0.action != nil })
+    }
+
+    @Test func colourOnlyMeansLowOrCharging() {
+        #expect(icon(50).image().isTemplate)
+        #expect(!icon(12).image().isTemplate)
+        #expect(!icon(50, plugged: true).image().isTemplate)
+        let held = PowerSnapshot(percent: 80, pluggedIn: true)
+        #expect(BatteryIcon(power: held, state: .holding(80), showsNumber: true).image().isTemplate)
+    }
+}
+
+struct AccessoryTests {
+    private func pod(_ side: String, _ percent: Int) -> [String: Any] { ["Part Identifier": side, "Current Capacity": percent, "Max Capacity": 100, "Is Charging": false] }
+    private func airpods(_ left: Int, _ right: Int) -> [[String: Any]] {
+        [["Type": "Accessory Source", "Group Identifier": "g", "Part Identifier": "Case", "Name": "My AirPods Pro 3 Case", "Current Capacity": 100, "Max Capacity": 100, "Is Charging": true],
+         ["Type": "Accessory Source", "Group Identifier": "g", "Part Identifier": "Combined", "Name": "My AirPods Pro 3", "Accessory Category": "Headset", "Current Capacity": left, "Max Capacity": 100, "Combined Parts": [pod("Left", left), pod("Right", right)]]]
+    }
+
+    @Test func budsAndCaseAreOneLine() {
+        let found = Accessories.group(airpods(80, 70))
+        #expect(found.count == 1)
+        #expect(found[0].name == "My AirPods Pro 3")
+        #expect(found[0].symbol == "airpodspro")
+        #expect(found[0].parts.map(\.label) == ["L", "R", "Case"])
+        #expect(found[0].parts.map(\.percent) == [80, 70, 100])
+    }
+
+    @Test func equalBudsShowOnce() { #expect(Accessories.group(airpods(80, 80))[0].parts.map(\.label) == [nil, "Case"]) }
+}
+
+struct HistoryTests {
+    @Test func readsTheSystemLog() {
+        let log = """
+        2026-12-27 13:15:19 +0100 Wake                	Wake from Deep Idle [CDNVA] : due to pwrbtn Using BATT (Charge:12%)
+        2026-12-27 13:15:20 +0100 Assertions          	Summary- [System: PrevIdle] Using Batt(Charge: 12)
+        2026-12-27 13:37:56 +0100 Assertions          	Summary- [System: PrevIdle] Using AC(Charge: 9)
+        nonsense
+        """
+        let points = SystemLog.parse(log, since: .distantPast)
+        #expect(points.map(\.percent) == [12, 9])
+        #expect(points.map(\.plugged) == [false, true])
+    }
+
+    @Test func survivesARestart() throws {
+        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let first = History(folder: folder, now: start)
+        for minute in 0..<5 { first.record(PowerSnapshot(date: at(Double(minute)), percent: 50 - minute, healthPercent: 99, cycles: 6)) }
+        first.record(PowerSnapshot(date: at(5), percent: 46))
+        let second = History(folder: folder, now: at(10))
+        #expect(second.levels.map(\.percent) == [50, 49, 48, 47, 46])
+        #expect(second.days.count == 1)
+        #expect(History(folder: folder, now: at(8 * 24 * 60)).levels.isEmpty)
+    }
+
+    @Test func curveMarksSilenceAsAGap() {
+        let levels = [LevelPoint(time: at(-120), percent: 60, plugged: false), LevelPoint(time: at(-110), percent: 58, plugged: false), LevelPoint(time: at(-10), percent: 52, plugged: false)]
+        let forecast = Forecast(minutes: 100, target: 0, source: .system)
+        let line = CurveLine(levels: levels, power: PowerSnapshot(date: start, percent: 50), scale: CurveScale(now: start, past: 8 * 3600, forecast: forecast), forecast: forecast)
+        #expect(line.runs.map(\.kind) == [.draining, .gap, .draining])
+        #expect(line.isGap(at: at(-60)))
+        #expect(line.level(at: at(-60)) == 55)
+        #expect(line.level(at: at(50)) == 25)
+        #expect(line.level(at: at(-300)) == nil)
+    }
+}
+
+struct AlarmTests {
+    @Test func warnsOncePerDischarge() {
+        let alarm = Alarm()
+        var power = PowerSnapshot(percent: 21, temperature: 30)
+        #expect(alarm.warnings(power, forecast: nil).isEmpty)
+        power.percent = 20
+        #expect(alarm.warnings(power, forecast: nil) == [.low])
+        power.percent = 19
+        #expect(alarm.warnings(power, forecast: nil).isEmpty)
+    }
+
+    @Test func heatHasToLast() {
+        let alarm = Alarm()
+        let power = PowerSnapshot(percent: 60, temperature: 41)
+        #expect((0..<4).map { _ in alarm.warnings(power, forecast: nil) } == [[], [], [.hot], []])
+    }
+}
+
+/// These read this Mac's real hardware, because fields have moved between macOS versions before.
+struct HardwareTests {
+    @Test func readsThisMac() {
+        let power = PowerReader.read()
+        guard power.hasBattery else { return }
+        #expect((0...100).contains(power.percent))
+        #expect(power.batteryWatts != nil)
+        #expect(power.macWatts != nil)
+        #expect(power.healthPercent != nil)
+        #expect(power.chargeNow != nil)
+        #expect(power.temperature.map { $0 > 5 && $0 < 60 } == true)
+    }
+
+    @Test func helpersBelongToTheirApp() {
+        #expect(EnergyMeter.bundle(in: "/Applications/Chrome.app/Contents/Frameworks/Helper.app/Contents/MacOS/Helper") == "/Applications/Chrome.app")
+        #expect(EnergyMeter.bundle(in: "/usr/bin/python3") == nil)
+    }
+}

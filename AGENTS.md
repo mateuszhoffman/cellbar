@@ -1,0 +1,31 @@
+# Cellbar
+
+A calm menu bar battery for macOS 26 and later. It cannot go on the App Store because it uses private Apple frameworks.
+
+- `project.yml` is the project; `Cellbar.xcodeproj` is generated. Never edit or commit it.
+- `tools/make-icon.swift` cuts the app icon from `tools/icon-artwork.png`.
+- Done means `./check.sh` passes. Look at it too:
+  - `Cellbar --demo NAME [--open power|apps|health|limit] [--settings] [--light|--dark]` shows invented data. Names are in `Sources/Demo.swift`.
+  - `--demo battery --cycles 8` prints frame times while rows open and close. `--icons FILE.png` draws every menu bar icon.
+  - `-iconStyle ring` starts in another style without saving it, `--menu` opens the right-click menu.
+  - `--panel [SECONDS]` opens the real panel without a click. Any click elsewhere closes it, so capture quickly.
+
+## Where numbers come from
+- Level, charger, accessories: IOKit power sources (type 4 = accessories, not in the public header).
+- Live watts: SMC, read only. `PSTR` Mac, `PDTR` charger in, `B0AC` x `B0AV` battery in both directions. Not `PPBR`: it only sees draining.
+- Temperature: SMC `TB0T` to `TB2T`. macOS 27 removed it from IOKit and moved the gauge into `BatteryData`.
+- "Is charging" from macOS can trail the real current by 40 s, so the current counts too.
+- Time left: charge counted over up to 15 minutes, macOS's estimate for the first 4.
+- App use: `proc_pid_rusage` energy, own processes only, no screen or GPU. Always say so.
+- Charge limit and Low Power Mode: `NativePower.m`, private frameworks. After a change, read back what is true.
+
+## Rules
+- This repository is public. No personal data, team IDs or real battery history: signing goes in `Local.xcconfig`, screenshots come from `--demo`, downloads from `tools/release.sh`.
+- No timers with the panel closed, except every 5 s when the menu bar shows watts.
+- No SMC writes and no privileged helper.
+- Never show a number the hardware didn't give. Say "Not available" or call it an estimate.
+- Text sits on the system material; Liquid Glass is for buttons only.
+- Menu bar icon: six styles in `BatteryIcon.swift` (Cells is the default), picked in Settings or the right-click menu. Shared rules: flat, no outlined digits, nothing squeezed in, green only while charging (can be switched off), red only when low. Already tried and rejected: thin outlines, outlined digits, dark digits on mid-grey, a bolt crammed beside the number.
+- Quit and Open at Login must stay reachable from both the gear and the right-click menu.
+
+History is in `~/Library/Application Support/Cellbar`.
