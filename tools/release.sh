@@ -17,7 +17,9 @@ xcodebuild -project Cellbar.xcodeproj -scheme Cellbar -configuration Release -de
 
 app="build/public/Build/Products/Release/Cellbar.app"
 codesign --verify --deep --strict "$app"
-if codesign -dvv "$app" 2>&1 | grep -q '^Authority='; then echo "Signed with a personal certificate: stopping." >&2; exit 1; fi
+# Read first, then compare. In "codesign | grep -q", grep can leave early, and pipefail then turns a match into a miss.
+signed="$(codesign -dvv "$app" 2>&1)"
+[[ "$signed" != *Authority=* ]] || { echo "Signed with a personal certificate: stopping." >&2; exit 1; }
 if grep -raqE "$HOME|Apple Development:" "$app"; then echo "Personal data in the app: stopping." >&2; exit 1; fi
 
 cp -R "$app" "$stage/"
