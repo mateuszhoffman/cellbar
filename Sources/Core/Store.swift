@@ -48,6 +48,7 @@ final class Store {
     @ObservationIgnored private var tracker = ChargeTracker()
     @ObservationIgnored private var events: PowerEvents?
     @ObservationIgnored private var timer: Timer?
+    @ObservationIgnored private let plugIn = PlugInWatch()
     @ObservationIgnored private var ticks = 0
     @ObservationIgnored private var lastScan = Date.distantPast
     @ObservationIgnored private var panelOpen = false
@@ -115,6 +116,7 @@ final class Store {
         if days.count != history.days.count { days = history.days; lost = history.lost }
         forecast = tracker.forecast(now, target: limit?.target ?? 100)
         if before.pluggedIn != now.pluggedIn { loadLimit() }
+        plugIn.saw(before, now) { [weak self] in self?.refresh(); return self?.power }
         if now.date.timeIntervalSince(lastScan) >= 55 { scan() }
         if alerts { alarm.check(now, forecast: forecast) }
         onChange()
@@ -128,7 +130,7 @@ final class Store {
         }
     }
 
-    /// The only repeating timer. It runs while the panel is open, or slowly when the menu bar shows live watts.
+    /// The only repeating timer (PlugInWatch looks a few times, then stops). It runs while the panel is open, or slowly when the menu bar shows live watts.
     private func retime() {
         guard !isDemo else { return }
         timer?.invalidate()

@@ -80,7 +80,7 @@ Battery history stays on your Mac. There are no analytics or accounts. The only 
 
 ## How it works
 
-It is a Swift app with AppKit for the menu bar and SwiftUI for the panel. Power readings come from IOKit and, read only, from the Mac's system controller (SMC). It updates when macOS reports a change, so there is no timer running while the panel is closed, unless you choose to show watts in the menu bar.
+It is a Swift app with AppKit for the menu bar and SwiftUI for the panel. Power readings come from IOKit and, read only, from the Mac's system controller (SMC). It updates when macOS reports a change, and looks again a few times in the first 45 seconds after you plug in. Otherwise no timer reads the battery while the panel is closed, unless you choose to show watts in the menu bar.
 
 [AGENTS.md](AGENTS.md) lists the source of every number, and [CONTRIBUTING.md](CONTRIBUTING.md) explains how to run each screen with demo data.
 

@@ -82,6 +82,51 @@ struct StateTests {
     }
 }
 
+/// Plugging in used to leave the icon white until the next percent, because the only reading came before the current.
+@MainActor struct PlugInTests {
+    private let unplugged = PowerSnapshot(percent: 77)
+    private let waiting = PowerSnapshot(percent: 77, pluggedIn: true)
+    private let charging = PowerSnapshot(percent: 77, pluggedIn: true, charging: true)
+
+    /// Feeds readings the way Store does and returns how many extra looks were taken.
+    private func looks(from before: PowerSnapshot, to first: PowerSnapshot, then later: [PowerSnapshot]) async -> (count: Int, last: PowerSnapshot) {
+        let watch = PlugInWatch(wait: { _ in })
+        var power = before, count = 0
+        func read(_ next: PowerSnapshot) {
+            let old = power
+            power = next
+            watch.saw(old, next) {
+                read(later[min(count, later.count - 1)])
+                count += 1
+                return power
+            }
+        }
+        read(first)
+        await watch.task?.value
+        return (count, power)
+    }
+
+    @Test func noticesChargingThatStartsLate() async {
+        let result = await looks(from: unplugged, to: waiting, then: [waiting, waiting, charging])
+        #expect(result.count == 3)
+        #expect(result.last.charging)
+        #expect(BatteryIcon(power: result.last, state: PowerState(result.last, limit: nil), showsNumber: true).plug == .charging)
+    }
+
+    @Test func givesUpWhenHolding() async {
+        #expect(await looks(from: unplugged, to: waiting, then: [waiting]).count == PlugInWatch.pauses.count)
+    }
+
+    @Test func stopsWhenUnplugged() async {
+        #expect(await looks(from: unplugged, to: waiting, then: [unplugged]).count == 1)
+    }
+
+    @Test func onlyLooksAfterPluggingIn() async {
+        #expect(await looks(from: unplugged, to: charging, then: [charging]).count == 0)
+        #expect(await looks(from: waiting, to: waiting, then: [charging]).count == 0)
+    }
+}
+
 struct WordingTests {
     @Test func numbers() {
         #expect(Wording.watts(-9.24) == "9.2 W")

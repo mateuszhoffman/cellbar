@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The menu bar icon turns green soon after charging starts. It could stay white until the next percent.
+
 ## 0.11.0 (2026-12-27)
 
 - Cellbar can update itself. It asks first, then checks GitHub once a day. You can also check by hand in Settings or the right-click menu.
