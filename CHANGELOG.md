@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.0 (2026-12-27)
+
+- Cellbar can update itself. It asks first, then checks GitHub once a day. You can also check by hand in Settings or the right-click menu.
+- A found update waits as one line in the panel until you want it.
+
 ## 0.10.0 (2026-12-27)
 
 - The six menu bar icons are now one family, all made of cells: Bars, Pack, Slant, Dots, Grid and Stack.

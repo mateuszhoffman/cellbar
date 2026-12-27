@@ -39,6 +39,7 @@ final class Store {
     private(set) var alerts: Bool
     private(set) var opensAtLogin = SMAppService.mainApp.status == .enabled
 
+    let updater = Updater()
     @ObservationIgnored var onChange: () -> Void = {}
     @ObservationIgnored let isDemo: Bool
     @ObservationIgnored private let defaults: UserDefaults
@@ -153,6 +154,7 @@ final class Store {
         panelOpen = true
         problem = nil
         opensAtLogin = SMAppService.mainApp.status == .enabled
+        updater.refresh()
         accessories = Accessories.read()
         refresh()
         scan()

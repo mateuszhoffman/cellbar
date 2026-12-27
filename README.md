@@ -58,6 +58,10 @@ open build/Build/Products/Release/Cellbar.app
 
 No Apple developer account is needed.
 
+### Updates
+
+Cellbar offers to check for updates once a day, or use **Check for Updates** in Settings. A new version waits as one line in the panel until you want it. Updates are signed, and Cellbar refuses one that has been changed. Versions before 0.11 can't update themselves, so download those again once.
+
 ### Uninstall
 
 Turn off Open at Login, quit Cellbar and move it to the Trash. Its history is in `~/Library/Application Support/Cellbar`.
@@ -72,7 +76,7 @@ Turn off Open at Login, quit Cellbar and move it to the Trash. Its history is in
 
 ## Privacy
 
-Cellbar makes no network connections and has no analytics or accounts. Battery history stays on your Mac. It needs no administrator password and installs no helper.
+Battery history stays on your Mac. There are no analytics or accounts. The only thing Cellbar uses the network for is updates: it asks before the first automatic check, then downloads a small file from GitHub once a day. You can turn that off in Settings. It needs no administrator password and installs no helper.
 
 ## How it works
 
@@ -82,6 +86,6 @@ It is a Swift app with AppKit for the menu bar and SwiftUI for the panel. Power 
 
 ## Credits
 
-The app icon artwork was made with GPT Image, and the code was written with Claude Code. The screenshots use invented data.
+Updates run on [Sparkle](https://sparkle-project.org). The app icon artwork was made with GPT Image, and the code was written with Claude Code. The screenshots use invented data.
 
 [MIT licence](LICENSE)

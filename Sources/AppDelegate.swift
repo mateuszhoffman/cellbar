@@ -22,6 +22,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } else {
             menuBar = MenuBarItem(store: store, panel: panel)
             store.start()
+            store.updater.onCheck = { panel.close() }
+            store.updater.start()
             if CommandLine.arguments.contains("--menu") { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [self] in menuBar?.showMenu() } }
             // The icon has no place in the menu bar until a moment after launch.
             if options.showsPanel { DispatchQueue.main.asyncAfter(deadline: .now() + options.panelDelay) { [self] in

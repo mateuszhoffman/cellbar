@@ -27,6 +27,7 @@ final class AppMenu: NSObject {
         add("Battery Settings…", #selector(battery), to: menu)
         add("Hide Apple's Battery Icon…", #selector(menuBar), to: menu)
         menu.addItem(.separator())
+        add("Check for Updates…", #selector(update), to: menu)
         add("Quit Cellbar", #selector(quit), key: "q", to: menu)
         return menu
     }
@@ -45,5 +46,6 @@ final class AppMenu: NSObject {
     @objc private func login() { store.setOpensAtLogin(!store.opensAtLogin) }
     @objc private func battery() { store.openBatterySettings() }
     @objc private func menuBar() { store.openMenuBarSettings() }
+    @objc private func update() { store.updater.check() }
     @objc private func quit() { NSApp.terminate(nil) }
 }

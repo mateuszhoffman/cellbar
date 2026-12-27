@@ -137,6 +137,14 @@ private struct Footer: View {
 
     var body: some View {
         VStack(spacing: 8) {
+            if let version = store.updater.available {
+                HStack {
+                    Text("Cellbar \(version) is ready").foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Update…", action: store.updater.check).buttonStyle(.link)
+                }
+                .font(.system(size: 12))
+            }
             if let problem = store.problem {
                 HStack(alignment: .firstTextBaseline) {
                     Text(problem).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)

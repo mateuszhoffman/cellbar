@@ -154,7 +154,7 @@ struct IconTests {
     @Test func theMenuHasWhatPeopleLookFor() {
         let owner = AppMenu(store: Store(demo: Demo(named: "battery")), onSettings: {}), menu = owner.make()
         let titles = menu.items.map(\.title)
-        #expect(["Icon Style", "Settings…", "Open at Login", "Quit Cellbar"].allSatisfy(titles.contains))
+        #expect(["Icon Style", "Settings…", "Open at Login", "Check for Updates…", "Quit Cellbar"].allSatisfy(titles.contains))
         #expect(menu.items.first?.submenu?.items.count == IconStyle.allCases.count)
         #expect(menu.items.filter { !$0.isSeparatorItem && $0.submenu == nil }.allSatisfy { $0.target === owner && $0.action != nil })
     }
@@ -165,6 +165,16 @@ struct IconTests {
         #expect(!icon(50, plugged: true).image().isTemplate)
         let held = PowerSnapshot(percent: 80, pluggedIn: true)
         #expect(BatteryIcon(power: held, state: .holding(80), showsNumber: true).image().isTemplate)
+    }
+}
+
+/// Without these the app can never update itself again, and nobody would notice until the next release.
+struct UpdateTests {
+    @Test func theAppKnowsWhereUpdatesComeFrom() throws {
+        let info = try #require(Bundle.main.infoDictionary)
+        #expect(info["SUFeedURL"] as? String == "https://github.com/mateuszhoffman/cellbar/releases/latest/download/appcast.xml")
+        #expect((info["SUPublicEDKey"] as? String).flatMap { Data(base64Encoded: $0) }?.count == 32)
+        #expect(info["CFBundleVersion"] as? String == info["CFBundleShortVersionString"] as? String)
     }
 }
 

@@ -21,7 +21,8 @@ A calm menu bar battery for macOS 26 and later. It cannot go on the App Store be
 
 ## Rules
 - This repository is public. No personal data, team IDs or real battery history: signing goes in `Local.xcconfig`, screenshots come from `--demo`, downloads from `tools/release.sh`.
-- No timers with the panel closed, except every 5 s when the menu bar shows watts.
+- No timers with the panel closed, except Sparkle's daily check and every 5 s when the menu bar shows watts.
+- Updates: Sparkle in `Updater.swift`, its keys in `Info.plist`, the feed (`appcast.xml`) attached to every GitHub release. Never change `SUPublicEDKey`: installed copies would refuse every later update. Scheduled checks never open a window; the panel shows one line.
 - No SMC writes and no privileged helper.
 - Never show a number the hardware didn't give. Say "Not available" or call it an estimate.
 - Text sits on the system material; Liquid Glass is for buttons only.

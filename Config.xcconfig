@@ -2,6 +2,9 @@
 // remembers permissions between builds, create Local.xcconfig next to this file (git ignores it):
 //   CODE_SIGN_IDENTITY = Apple Development
 //   DEVELOPMENT_TEAM = YOURTEAMID
+//   ENABLE_HARDENED_RUNTIME[config=Release] = YES
 CODE_SIGN_STYLE = Manual
 CODE_SIGN_IDENTITY = -
+// Without a certificate the hardened runtime refuses to load Sparkle and the test bundle.
+ENABLE_HARDENED_RUNTIME = NO
 #include? "Local.xcconfig"

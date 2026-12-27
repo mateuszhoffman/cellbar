@@ -32,6 +32,7 @@ struct SettingsPage: View {
             setting("Green while charging", $store.usesColour)
             setting("Warn me when low or hot", Binding(get: { store.alerts }, set: store.setAlerts))
             setting("Open at login", Binding(get: { store.opensAtLogin }, set: store.setOpensAtLogin))
+            setting("Check for updates daily", Binding(get: { store.updater.isAutomatic }, set: store.updater.setAutomatic))
             if let problem = store.problem { Text(problem).font(.system(size: 12)).foregroundStyle(.secondary) }
             Divider()
             VStack(alignment: .leading, spacing: 6) {
@@ -41,11 +42,19 @@ struct SettingsPage: View {
             }
             .buttonStyle(.link)
             GlassEffectContainer {
-                Button("Quit Cellbar") { NSApp.terminate(nil) }.keyboardShortcut("q").buttonStyle(.glass).controlSize(.large)
+                HStack {
+                    Button("Quit Cellbar") { NSApp.terminate(nil) }.keyboardShortcut("q")
+                    Spacer()
+                    Button("Check for Updates", action: store.updater.check).help("This is version \(Self.version)")
+                }
+                .buttonStyle(.glass)
+                .controlSize(.large)
             }
         }
         .padding(16)
     }
+
+    private static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
 
     private func setting(_ title: String, _ value: Binding<Bool>) -> some View {
         HStack {
