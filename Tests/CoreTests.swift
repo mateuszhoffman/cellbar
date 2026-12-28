@@ -75,6 +75,41 @@ struct StateTests {
         #expect(!PowerReader.isCharging(flag: true, pluggedIn: false, batteryWatts: 12))
     }
 
+    /// Seen on a real Mac: 100% and 38 W going in, while macOS still answered "limit 80%, on". Its other answer, 18, had the reason.
+    @Test func saysWhenMacOSIgnoresTheLimit() throws {
+        let limit = try #require(ChargeLimit(percent: 80, state: 1, chargingState: 18, options: [80, 100]))
+        #expect(limit.target == 100)
+        #expect(Wording.limit(limit) == "Paused to calibrate")
+        for percent in [40, 80, 100] {
+            #expect(PowerState(PowerSnapshot(percent: percent, pluggedIn: true, charging: true), limit: limit) == .calibrating)
+        }
+        #expect(PowerState(PowerSnapshot(percent: 100, pluggedIn: true), limit: limit) == .full)
+        #expect(PowerState(PowerSnapshot(percent: 90), limit: limit) == .battery)
+    }
+
+    @Test func anUnknownChargingStateKeepsTheLimit() {
+        for state in [-1, 0, 1] { #expect(ChargeLimit(percent: 80, state: 1, chargingState: state, options: [80, 100]) == limit) }
+        #expect(ChargeLimit(percent: 80, state: 0, chargingState: 18, options: [80, 100])?.calibrating == false)
+        #expect(ChargeLimit(percent: -1, state: 1, chargingState: 18, options: [80, 100]) == nil)
+    }
+
+    @Test func neverCallsItPlainChargingAboveTheLimit() {
+        func state(_ percent: Int) -> PowerState { PowerState(PowerSnapshot(percent: percent, pluggedIn: true, charging: true), limit: limit) }
+        #expect(state(79) == .charging)
+        #expect(state(81) == .charging, "one percent over is normal")
+        #expect(state(100) == .pastLimit(80))
+    }
+
+    /// macOS set the limit aside a minute after the plug went in; one reading at that moment missed it.
+    @Test func asksAgainAboutTheLimitOnACharger() {
+        let start = Date(timeIntervalSince1970: 0)
+        func at(_ seconds: Double, _ plugged: Bool) -> PowerSnapshot { PowerSnapshot(date: start + seconds, percent: 50, pluggedIn: plugged) }
+        #expect(ChargeLimit.isStale(at(0, false), at(1, true), read: start))
+        #expect(!ChargeLimit.isStale(at(1, true), at(3, true), read: start))
+        #expect(ChargeLimit.isStale(at(1, true), at(60, true), read: start))
+        #expect(!ChargeLimit.isStale(at(1, false), at(600, false), read: start), "nothing to ask on battery")
+    }
+
     @Test func aPausedLimitChargesToFull() {
         var paused = limit
         paused.paused = true

@@ -238,14 +238,14 @@ struct LimitRow: View {
     var body: some View {
         if let limit = store.limit {
             TopicRow(store: store, topic: .limit, symbol: "battery.75percent", title: "Charge limit",
-                     value: limit.paused ? "Paused for a top-up" : limit.on ? "\(limit.percent)%" : "Off") {
+                     value: Wording.limit(limit)) {
                 Picker("Charge limit", selection: Binding(get: { limit.on ? limit.percent : 100 }, set: { store.setLimit($0) })) {
                     ForEach(limit.options, id: \.self) { Text($0 == 100 ? "Off" : "\($0)%").tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .disabled(store.busy)
-                Note("Stopping early slows aging. This is macOS's own limit, so it holds even when Cellbar isn't running.")
+                Note(Wording.limitNote(limit))
             }
         }
     }

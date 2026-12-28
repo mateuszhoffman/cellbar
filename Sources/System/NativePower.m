@@ -39,6 +39,18 @@
     return error ? -1 : (NSInteger)value;
 }
 
++ (NSInteger)chargingState {
+    NSString *name = @"smartChargingUIState:chargeLimit:chargingOverrideAllowed:withError:";
+    if (![self has:name returning:"B" arguments:4]) return -1;
+    NSMethodSignature *shape = [[self client] methodSignatureForSelector:NSSelectorFromString(name)];
+    if (strcmp([shape getArgumentTypeAtIndex:2], "^Q") || strcmp([shape getArgumentTypeAtIndex:3], "^Q") || strcmp([shape getArgumentTypeAtIndex:4], "^B")) return -1;
+    unsigned long long state = 0, limit = 0;
+    BOOL override = NO;
+    NSError *error = nil;
+    BOOL ok = ((BOOL (*)(id, SEL, unsigned long long *, unsigned long long *, BOOL *, NSError **))objc_msgSend)([self client], NSSelectorFromString(name), &state, &limit, &override, &error);
+    return ok && !error ? (NSInteger)state : -1;
+}
+
 + (NSArray<NSNumber *> *)availableLimits {
     if (![self has:@"availableChargeLimitsWithError:" returning:"@" arguments:1]) return @[];
     NSError *error = nil;

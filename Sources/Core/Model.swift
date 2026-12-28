@@ -38,18 +38,37 @@ nonisolated struct ChargeLimit: Equatable, Sendable {
     var on: Bool
     /// macOS is letting this charge run past the limit.
     var paused: Bool
+    /// macOS is ignoring the limit to charge to 100% and measure the battery. It still reports the limit as on.
+    var calibrating = false
 
     /// Where charging will stop.
-    var target: Int { on && !paused ? percent : 100 }
+    var target: Int { on && !paused && !calibrating ? percent : 100 }
+}
+
+nonisolated extension ChargeLimit {
+    /// macOS's answers, as NativePower returns them. Nil when it has no limit or didn't answer.
+    init?(percent: Int, state: Int, chargingState: Int, options: [Int]) {
+        guard percent > 0, state >= 0, !options.isEmpty else { return nil }
+        let on = state != 0 && percent < 100
+        self.init(percent: percent, options: options, on: on, paused: state > 1, calibrating: on && chargingState == 18)
+    }
+
+    /// macOS can set the limit aside a minute after plugging in, so on a charger one answer doesn't last.
+    static func isStale(_ before: PowerSnapshot, _ now: PowerSnapshot, read: Date) -> Bool {
+        before.pluggedIn != now.pluggedIn || (now.pluggedIn && now.date.timeIntervalSince(read) >= 30)
+    }
 }
 
 nonisolated enum PowerState: Equatable, Sendable {
-    case battery, charging, holding(Int), full, waiting
+    case battery, charging, calibrating, pastLimit(Int), holding(Int), full, waiting
 
     init(_ power: PowerSnapshot, limit: ChargeLimit?) {
         let target = limit?.target ?? 100
         if !power.pluggedIn { self = .battery }
-        else if power.charging { self = .charging }
+        else if power.charging {
+            // The battery is the judge: well above the limit and still filling means the limit isn't being kept.
+            self = limit?.calibrating == true ? .calibrating : power.percent >= target + 2 ? .pastLimit(target) : .charging
+        }
         else if power.percent >= 100 { self = .full }
         else if target < 100, power.percent >= target - 5 { self = .holding(target) }
         else { self = .waiting }

@@ -10,6 +10,8 @@ NS_ASSUME_NONNULL_BEGIN
 + (NSInteger)chargeLimit;
 /// 0 off, 1 on, anything else: paused by macOS (for example while topping up). -1 unknown.
 + (NSInteger)chargeLimitState;
+/// What macOS is doing with the battery right now, which can differ from the limit it reports. 18: charging to 100% to calibrate. -1 unknown.
++ (NSInteger)chargingState;
 + (NSArray<NSNumber *> *)availableLimits;
 + (BOOL)setChargeLimit:(NSInteger)percent;
 + (BOOL)pauseChargeLimit;

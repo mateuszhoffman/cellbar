@@ -30,10 +30,22 @@ nonisolated enum Wording {
         switch state {
         case .battery: lowPower ? "On battery, Low Power Mode" : "On battery"
         case .charging: "Charging"
+        case .calibrating: "Charging to calibrate"
+        case .pastLimit(let limit): "Charging past your \(limit)% limit"
         case .holding(let limit): "Holding at your \(limit)% limit"
         case .full: "Fully charged"
         case .waiting: "Plugged in, not charging"
         }
+    }
+
+    static func limit(_ limit: ChargeLimit) -> String {
+        limit.calibrating ? "Paused to calibrate" : limit.paused ? "Paused for a top-up" : limit.on ? "\(limit.percent)%" : "Off"
+    }
+
+    static func limitNote(_ limit: ChargeLimit) -> String {
+        limit.calibrating
+            ? "Now and then macOS ignores the limit and charges to 100% to measure the battery. Your limit is still set to \(limit.percent)%."
+            : "Stopping early slows aging. This is macOS's own limit, so it holds even when Cellbar isn't running."
     }
 
     static func forecastCaption(_ forecast: Forecast) -> String {

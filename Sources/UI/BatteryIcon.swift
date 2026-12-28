@@ -25,7 +25,7 @@ struct BatteryIcon: Equatable {
         isLow = !power.pluggedIn && power.percent <= 20
         switch state {
         case .battery: plug = .none
-        case .charging: plug = .charging
+        case .charging, .calibrating, .pastLimit: plug = .charging
         case .full, .holding, .waiting: plug = .idle // plugged in, nothing flowing
         }
     }

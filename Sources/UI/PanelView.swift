@@ -176,7 +176,7 @@ private struct Footer: View {
         if store.power.pluggedIn, let limit = store.limit, limit.paused {
             Button("Stop at \(limit.percent)% Again", systemImage: "arrow.uturn.backward", action: store.endTopUp)
                 .help("Bring back the charge limit now")
-        } else if store.power.pluggedIn, let limit = store.limit, limit.on {
+        } else if store.power.pluggedIn, let limit = store.limit, limit.on, !limit.calibrating {
             Button("Top Up to 100%", systemImage: "arrow.up.to.line", action: store.topUp)
                 .help("Charge past the \(limit.percent)% limit this once")
         } else if store.power.hasBattery {

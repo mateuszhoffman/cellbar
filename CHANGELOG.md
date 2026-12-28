@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- When macOS ignores your charge limit to calibrate the battery, Cellbar now says so. It used to show the limit as on while charging to 100%.
+- If the battery charges past the limit for any other reason, the panel says that too.
 - The menu bar icon turns green soon after charging starts. It could stay white until the next percent.
 
 ## 0.11.0 (2026-12-27)

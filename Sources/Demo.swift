@@ -11,7 +11,7 @@ struct Demo {
     var days: [HealthDay] = []
     var lost: (points: Int, days: Int)?
 
-    static let names = ["battery", "low", "charging", "holding", "topup", "weak", "worn", "long", "first", "none"]
+    static let names = ["battery", "low", "charging", "holding", "topup", "calibrating", "weak", "worn", "long", "first", "none"]
 
     /// --demo NAME [--open power|apps|health|limit] [--settings] [--light|--dark] [--cycles N], or --panel [SECONDS] to open the real one after a while.
     struct Options {
@@ -79,6 +79,11 @@ struct Demo {
             limit?.paused = true
             forecast = Forecast(minutes: 47, target: 100, source: .trend(minutes: 12))
             levels = Self.curve([(9, 80, true), (0.3, 80, true), (0, 86, true)], now: now)
+        case "calibrating":
+            plug(91, charging: true)
+            limit?.calibrating = true
+            forecast = Forecast(minutes: 24, target: 100, source: .trend(minutes: 12))
+            levels = Self.curve([(9, 80, true), (7, 80, true), (6.9, 80, false), (1.6, 28, false), (1.5, 28, true), (0, 91, true)], now: now)
         case "weak":
             plug(43, charging: false)
             (power.batteryWatts, power.inputWatts, power.macWatts) = (12.3, 28.4, 40.2)

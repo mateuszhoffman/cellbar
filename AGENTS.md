@@ -17,6 +17,7 @@ A calm menu bar battery for macOS 26 and later. It cannot go on the App Store be
 - "Is charging" from macOS can trail the real current by 40 s, so the current counts too.
 - Time left: charge counted over up to 15 minutes, macOS's estimate for the first 4.
 - App use: `proc_pid_rusage` energy, own processes only, no screen or GPU. Always say so.
+- macOS ignores its own charge limit now and then to calibrate, yet still reports it as on. Only `chargingState` (18) tells; it can change a minute after plugging in.
 - Charge limit and Low Power Mode: `NativePower.m`, private frameworks. After a change, read back what is true.
 
 ## Rules

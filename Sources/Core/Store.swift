@@ -51,6 +51,7 @@ final class Store {
     @ObservationIgnored private let plugIn = PlugInWatch()
     @ObservationIgnored private var ticks = 0
     @ObservationIgnored private var lastScan = Date.distantPast
+    @ObservationIgnored private var limitRead = Date.distantPast
     @ObservationIgnored private var panelOpen = false
     @ObservationIgnored private var screenOn = true
     @ObservationIgnored private let alarm = Alarm()
@@ -115,7 +116,7 @@ final class Store {
         if levels.count != history.levels.count { levels = history.levels }
         if days.count != history.days.count { days = history.days; lost = history.lost }
         forecast = tracker.forecast(now, target: limit?.target ?? 100)
-        if before.pluggedIn != now.pluggedIn { loadLimit() }
+        if ChargeLimit.isStale(before, now, read: limitRead) { loadLimit() }
         plugIn.saw(before, now) { [weak self] in self?.refresh(); return self?.power }
         if now.date.timeIntervalSince(lastScan) >= 55 { scan() }
         if alerts { alarm.check(now, forecast: forecast) }
@@ -174,18 +175,21 @@ final class Store {
     // MARK: Controls
 
     private func loadLimit() {
-        guard !isDemo else { return }
+        guard !isDemo, !busy else { return }
+        limitRead = .now
         Task {
-            limit = await Self.readLimit()
+            let now = await Self.readLimit()
+            // A change that started meanwhile reads the limit itself.
+            guard !busy, now != limit else { return }
+            limit = now
             forecast = tracker.forecast(power, target: limit?.target ?? 100)
+            onChange()
         }
     }
 
     @concurrent private static func readLimit() async -> ChargeLimit? {
-        let percent = NativePower.chargeLimit(), state = NativePower.chargeLimitState()
-        let options = NativePower.availableLimits().map(\.intValue)
-        guard percent > 0, state >= 0, !options.isEmpty else { return nil }
-        return ChargeLimit(percent: percent, options: options, on: state != 0 && percent < 100, paused: state > 1)
+        ChargeLimit(percent: NativePower.chargeLimit(), state: NativePower.chargeLimitState(),
+                    chargingState: NativePower.chargingState(), options: NativePower.availableLimits().map(\.intValue))
     }
 
     /// Runs a change, then asks macOS what is true now instead of assuming it worked.
