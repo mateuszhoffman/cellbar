@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.11.1 (2026-12-28)
 
 - When macOS ignores your charge limit to calibrate the battery, Cellbar now says so. It used to show the limit as on while charging to 100%.
 - If the battery charges past the limit for any other reason, the panel says that too.
