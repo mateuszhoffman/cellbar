@@ -21,6 +21,8 @@
 - AirPods, keyboards, mice and other accessories that report a battery.
 - macOS's charge limit, plus a one-click top up to 100%.
 
+It speaks English, Polish, German and Spanish, following the language of your Mac.
+
 If the hardware doesn't report a number, Cellbar says "Not available". Estimates are labelled as estimates.
 
 ![Battery health, charge limit and settings](docs/details.png)

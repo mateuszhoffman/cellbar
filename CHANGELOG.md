@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.0 (2026-12-29)
+
+- Cellbar speaks Polish, German and Spanish. It follows the language of your Mac, or the one you choose for it in System Settings > General > Language & Region.
+- "Agreed with the Mac" in the power details is now called "Charger mode".
+
 ## 0.11.1 (2026-12-28)
 
 - When macOS ignores your charge limit to calibrate the battery, Cellbar now says so. It used to show the limit as on while charging to 100%.

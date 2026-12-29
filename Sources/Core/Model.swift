@@ -134,7 +134,22 @@ nonisolated struct ChargeTracker: Sendable {
 }
 
 nonisolated struct Accessory: Identifiable, Equatable, Sendable {
-    struct Part: Equatable, Sendable { var label: String?; var percent: Int; var charging: Bool; var low: Bool }
+    struct Part: Equatable, Sendable {
+        var label: String?
+        var percent: Int
+        var charging: Bool
+        var low: Bool
+
+        /// `label` is what macOS calls the part; this is what people read.
+        var shownLabel: String? {
+            switch label {
+            case "L": String(localized: "L", comment: "Left earbud")
+            case "R": String(localized: "R", comment: "Right earbud")
+            case "Case": String(localized: "Case", comment: "Earbud case")
+            default: label
+            }
+        }
+    }
     var id: String
     var name: String
     var symbol: String

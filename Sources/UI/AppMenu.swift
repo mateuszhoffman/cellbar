@@ -18,17 +18,17 @@ final class AppMenu: NSObject {
             item.state = store.iconStyle == style ? .on : .off
             item.image = BatteryIcon.preview(style, store: store).image()
         }
-        let parent = NSMenuItem(title: "Icon Style", action: nil, keyEquivalent: "")
+        let parent = NSMenuItem(title: String(localized: "Icon Style"), action: nil, keyEquivalent: "")
         parent.submenu = styles
         menu.addItem(parent)
-        add("Settings…", #selector(settings), key: ",", to: menu)
-        add("Open at Login", #selector(login), to: menu).state = store.opensAtLogin ? .on : .off
+        add(String(localized: "Settings…"), #selector(settings), key: ",", to: menu)
+        add(String(localized: "Open at Login"), #selector(login), to: menu).state = store.opensAtLogin ? .on : .off
         menu.addItem(.separator())
-        add("Battery Settings…", #selector(battery), to: menu)
-        add("Hide Apple's Battery Icon…", #selector(menuBar), to: menu)
+        add(String(localized: "Battery Settings…"), #selector(battery), to: menu)
+        add(String(localized: "Hide Apple's Battery Icon…"), #selector(menuBar), to: menu)
         menu.addItem(.separator())
-        add("Check for Updates…", #selector(update), to: menu)
-        add("Quit Cellbar", #selector(quit), key: "q", to: menu)
+        add(String(localized: "Check for Updates…"), #selector(update), to: menu)
+        add(String(localized: "Quit Cellbar"), #selector(quit), key: "q", to: menu)
         return menu
     }
 

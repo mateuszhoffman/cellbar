@@ -181,6 +181,43 @@ struct WordingTests {
     }
 }
 
+/// Asked for by a user with a Polish Mac.
+struct LanguageTests {
+    nonisolated private static let languages = ["en", "pl", "de", "es"]
+    private func bundle(_ language: String) throws -> Bundle {
+        try #require(Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:)))
+    }
+
+    @Test(arguments: [("pl", "Ładowanie"), ("de", "Wird geladen"), ("es", "Cargando")]) func isInTheApp(language: String, charging: String) throws {
+        #expect(try bundle(language).localizedString(forKey: "Charging", value: nil, table: nil) == charging)
+    }
+
+    @Test(arguments: [("en", 1, "1 day."), ("en", 2, "2 days."), ("pl", 1, "1 dnia."), ("pl", 3, "3 dni."), ("de", 1, "1 Tag."), ("de", 9, "9 Tagen."), ("es", 1, "1 día."), ("es", 9, "9 días.")])
+    func countsDays(language: String, days: Int, expected: String) throws {
+        let format = try bundle(language).localizedString(forKey: "Down %@ in %lld days. Some loss over the years is normal.", value: nil, table: nil)
+        let text = String(format: format, locale: Locale(identifier: language), "3%", days)
+        #expect(text.contains(expected) && text.contains("3%"))
+    }
+
+    /// These share one line with something else and are cut off when too long.
+    @Test(arguments: languages) func fitsThePanel(language: String) throws {
+        let bundle = try bundle(language)
+        func width(_ key: String) -> CGFloat {
+            let text = bundle.localizedString(forKey: key, value: nil, table: nil).replacingOccurrences(of: "%@", with: "100 %")
+            return (text as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 13)]).width
+        }
+        for state in ["On battery, Low Power Mode", "On battery"] { #expect(width(state) + width("left at this pace") < 280, "\(state)") }
+        for state in ["Charging", "Charging to calibrate", "Charging past your %@ limit"] { #expect(width(state) + width("until %@") < 280, "\(state)") }
+        for label in ["From the charger", "The Mac is using", "Going into the battery", "Coming from the battery", "Charger mode", "Leaving the battery",
+                      "Time left, says macOS", "Holds, compared with new", "Charge cycles"] { #expect(width(label) < 175, "\(label)") }
+        for value in ["Paused to calibrate", "Paused for a top-up"] { #expect(width("Charge limit") + width(value) < 225, "\(value)") }
+        for choice in ["Icon only", "Percent", "Time left", "Watts"] { #expect(width(choice) < 66, "\(choice)") }
+        for setting in ["Green while charging", "Warn me when low or hot", "Open at login", "Check for updates daily"] { #expect(width(setting) < 235, "\(setting)") }
+        #expect(width("Quit Cellbar") + width("Check for Updates") < 235)
+        for button in ["Turn Off Low Power Mode", "Low Power Mode", "Stop at %@ Again", "Top Up to %@"] { #expect(width(button) < 185, "\(button)") }
+    }
+}
+
 /// Always at 2x, so the result doesn't depend on the screen the tests run on.
 private func raster(_ image: NSImage) throws -> NSBitmapImageRep {
     let rep = try #require(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(image.size.width) * 2, pixelsHigh: Int(image.size.height) * 2, bitsPerSample: 8,

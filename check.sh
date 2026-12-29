@@ -19,5 +19,6 @@ step() {
 xc=(xcodebuild -project Cellbar.xcodeproj -derivedDataPath build)
 step "project" project xcodegen generate
 step "app and tests" mac "${xc[@]}" -scheme CellbarTests -destination 'platform=macOS,arch=arm64' test
+step "translations" strings python3 tools/check-strings.py Sources/Localizable.xcstrings build/Build/Intermediates.noindex/Cellbar.build/Debug/Cellbar.build
 step "release build" release "${xc[@]}" -scheme Cellbar -configuration Release -destination 'platform=macOS,arch=arm64' build
 exit "${fail}"

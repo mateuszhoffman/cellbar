@@ -5,7 +5,16 @@ import SwiftUI
 enum IconStyle: String, CaseIterable, Identifiable {
     case bars, pack, slant, dots, grid, stack
     var id: Self { self }
-    var label: String { rawValue.capitalized }
+    var label: String {
+        switch self {
+        case .bars: String(localized: "Bars")
+        case .pack: String(localized: "Pack")
+        case .slant: String(localized: "Slant")
+        case .dots: String(localized: "Dots")
+        case .grid: String(localized: "Grid")
+        case .stack: String(localized: "Stack")
+        }
+    }
 }
 
 /// The menu bar icon in six styles. They share the same rules: colour only for charging and low, and nothing outlined.
@@ -96,7 +105,7 @@ struct BatteryIcon: Equatable {
     }
 
     private var art: Art {
-        let words = Words(showsNumber ? "\(percent)%" : ""), shape = shape
+        let words = Words(showsNumber ? Wording.percent(percent) : ""), shape = shape
         let end = shape.width + (style == .pack ? 3 : 0), bolt: CGFloat = plug == .none ? 0 : 9
         return Art(width: end + bolt + (words.width > 0 ? words.width + 5 : 0)) { pen in
             for (index, cell) in shape.cells.enumerated() {

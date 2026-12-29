@@ -100,7 +100,7 @@ private struct Header: View {
     var body: some View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 0) {
-                Text("\(store.power.percent)%")
+                Text(Wording.percent(store.power.percent))
                     .font(.system(size: 36, weight: .semibold).monospacedDigit())
                     .foregroundStyle(store.levelColor ?? .primary)
                 Text(Wording.headline(store.state, lowPower: store.power.lowPowerMode))
@@ -174,11 +174,11 @@ private struct Footer: View {
     /// One button, for the thing most worth doing now.
     @ViewBuilder private var mainButton: some View {
         if store.power.pluggedIn, let limit = store.limit, limit.paused {
-            Button("Stop at \(limit.percent)% Again", systemImage: "arrow.uturn.backward", action: store.endTopUp)
+            Button("Stop at \(Wording.percent(limit.percent)) Again", systemImage: "arrow.uturn.backward", action: store.endTopUp)
                 .help("Bring back the charge limit now")
         } else if store.power.pluggedIn, let limit = store.limit, limit.on, !limit.calibrating {
-            Button("Top Up to 100%", systemImage: "arrow.up.to.line", action: store.topUp)
-                .help("Charge past the \(limit.percent)% limit this once")
+            Button("Top Up to \(Wording.percent(100))", systemImage: "arrow.up.to.line", action: store.topUp)
+                .help("Charge past the \(Wording.percent(limit.percent)) limit this once")
         } else if store.power.hasBattery {
             let on = store.power.lowPowerMode
             Button(on ? "Turn Off Low Power Mode" : "Low Power Mode", systemImage: "leaf", action: store.toggleLowPower)

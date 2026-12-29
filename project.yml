@@ -12,9 +12,10 @@ settings:
   base:
     SWIFT_VERSION: "6.0"
     SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
-    MARKETING_VERSION: "0.11.1"
+    MARKETING_VERSION: "0.12.0"
     CURRENT_PROJECT_VERSION: "$(MARKETING_VERSION)" # Sparkle compares this one
     GENERATE_INFOPLIST_FILE: YES
+    SWIFT_EMIT_LOC_STRINGS: YES # tools/check-strings.py reads them
     ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     ARCHS: arm64
 targets:
@@ -46,4 +47,4 @@ schemes:
   Cellbar: {build: {targets: {Cellbar: all}}}
   CellbarTests:
     build: {targets: {CellbarTests: [test]}}
-    test: {targets: [CellbarTests]}
+    test: {targets: [CellbarTests], language: en} # the tests expect English on any Mac

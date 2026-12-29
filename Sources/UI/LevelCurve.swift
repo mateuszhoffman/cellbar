@@ -22,7 +22,7 @@ struct LevelCurve: View {
         }
         .accessibilityElement()
         .accessibilityLabel("Battery level over the last 8 hours")
-        .accessibilityValue(ending(scale) ?? "\(store.power.percent)% now")
+        .accessibilityValue(ending(scale) ?? String(localized: "\(Wording.percent(store.power.percent)) now"))
     }
 
     private var hover: some View {
@@ -40,7 +40,7 @@ struct LevelCurve: View {
             HStack(spacing: 4) {
                 Text(time, format: .dateTime.hour().minute())
                 if let level = line.level(at: time) {
-                    Text("\(Int(level.rounded()))%").foregroundStyle(.primary)
+                    Text(Wording.percent(Int(level.rounded()))).foregroundStyle(.primary)
                     if time > scale.now { Text("estimated") } else if line.isGap(at: time) { Text("not recorded, in between") }
                 } else { Text("not recorded") }
                 Spacer()
@@ -49,7 +49,7 @@ struct LevelCurve: View {
             HStack {
                 Text(scale.start, format: .dateTime.hour().minute())
                 Spacer()
-                Text(ending(scale) ?? "Now")
+                Text(ending(scale) ?? String(localized: "Now"))
             }
         }
     }
@@ -57,7 +57,7 @@ struct LevelCurve: View {
     private func ending(_ scale: CurveScale) -> String? {
         guard let forecast = store.forecast else { return nil }
         let time = scale.now.addingTimeInterval(Double(Wording.rounded(forecast.minutes)) * 60).formatted(date: .omitted, time: .shortened)
-        return forecast.target == 0 ? "Empty around \(time)" : "\(forecast.target)% around \(time)"
+        return forecast.target == 0 ? String(localized: "Empty around \(time)") : String(localized: "\(Wording.percent(forecast.target)) around \(time)")
     }
 
     private func draw(_ line: CurveLine, scale: CurveScale, context: GraphicsContext, size: CGSize) {

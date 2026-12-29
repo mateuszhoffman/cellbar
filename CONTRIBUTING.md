@@ -21,6 +21,12 @@ $app --icons icons.png
 
 The other states are listed in `Sources/Demo.swift`.
 
+## Translations
+
+Every text is in `Sources/Localizable.xcstrings`. Open it in Xcode to correct a translation or add a language. `./check.sh` fails when a text is missing in any language, and a test checks that the longest ones fit the panel. The German and Spanish have not been read by a native speaker yet, so corrections are welcome.
+
+To see a language without changing your Mac, add `-AppleLanguages '(pl)'` to any of the commands above.
+
 ## Signing with your own certificate
 
 The default build is signed to run locally. macOS may treat each new build as a different app, so to keep its permissions create `Local.xcconfig` as described in `Config.xcconfig`. Git ignores that file.

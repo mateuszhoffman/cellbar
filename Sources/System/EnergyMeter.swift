@@ -63,7 +63,7 @@ actor EnergyMeter {
             if name.hasSuffix(".app") { name.removeLast(4) }
             owner = Owner(id: bundle, name: name, path: bundle)
         } else {
-            let name = path.isEmpty ? "Process \(key.pid)" : (path as NSString).lastPathComponent
+            let name = path.isEmpty ? String(localized: "Process \(String(key.pid))") : (path as NSString).lastPathComponent
             owner = Owner(id: path.isEmpty ? name : path, name: name, path: nil)
         }
         owners[key] = owner

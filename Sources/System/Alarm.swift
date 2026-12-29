@@ -18,11 +18,11 @@ final class Alarm {
             let content = UNMutableNotificationContent()
             switch warning {
             case .low:
-                content.title = "\(power.percent)% battery left"
-                content.body = forecast.map { "About \(Wording.duration($0.minutes)) at this pace." } ?? "Time to find a charger."
+                content.title = String(localized: "\(Wording.percent(power.percent)) battery left")
+                content.body = forecast.map { String(localized: "About \(Wording.duration($0.minutes)) at this pace.") } ?? String(localized: "Time to find a charger.")
             case .hot:
-                content.title = "The battery is hot"
-                content.body = "It's at \(Wording.temperature(power.temperature ?? 0)). Some air, or a break from charging, will help it last."
+                content.title = String(localized: "The battery is hot")
+                content.body = String(localized: "It's at \(Wording.temperature(power.temperature ?? 0)). Some air, or a break from charging, will help it last.")
             }
             UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "\(warning)", content: content, trigger: nil))
         }

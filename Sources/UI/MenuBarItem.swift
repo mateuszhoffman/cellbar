@@ -63,7 +63,7 @@ final class MenuBarItem {
             ])
         }
         shown = (icon, text)
-        let spoken = "Battery \(store.power.percent)%, \(Wording.headline(store.state, lowPower: store.power.lowPowerMode))"
+        let spoken = String(localized: "Battery \(Wording.percent(store.power.percent)), \(Wording.headline(store.state, lowPower: store.power.lowPowerMode))")
         button.setAccessibilityLabel(spoken)
         button.toolTip = spoken
     }
@@ -72,8 +72,8 @@ final class MenuBarItem {
         guard power.hasBattery else { return "" }
         switch readout {
         case .icon: return ""
-        case .percent: return "\(power.percent)%"
-        case .time: return forecast.map { Wording.clock($0.minutes) } ?? "\(power.percent)%"
+        case .percent: return Wording.percent(power.percent)
+        case .time: return forecast.map { Wording.clock($0.minutes) } ?? Wording.percent(power.percent)
         case .watts:
             guard let watts = power.pluggedIn ? power.inputWatts ?? power.macWatts : power.batteryWatts else { return "– W" }
             return "\(Int(abs(watts).rounded())) W"

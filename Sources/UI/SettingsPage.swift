@@ -56,11 +56,11 @@ struct SettingsPage: View {
 
     private static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
 
-    private func setting(_ title: String, _ value: Binding<Bool>) -> some View {
+    private func setting(_ title: LocalizedStringResource, _ value: Binding<Bool>) -> some View {
         HStack {
             Text(title)
             Spacer()
-            Toggle(title, isOn: value).toggleStyle(.switch).controlSize(.small).labelsHidden()
+            Toggle(isOn: value) { Text(title) }.toggleStyle(.switch).controlSize(.small).labelsHidden()
         }
     }
 }

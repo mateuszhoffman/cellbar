@@ -25,7 +25,7 @@ enum Accessories {
         return order.compactMap { id in
             let members = groups[id] ?? []
             let main = members.first { $0["Part Identifier"] as? String != "Case" } ?? members[0]
-            var name = main["Name"] as? String ?? "Accessory"
+            var name = main["Name"] as? String ?? String(localized: "Accessory")
             if main["Part Identifier"] as? String == "Case", name.hasSuffix(" Case") { name.removeLast(5) }
             var parts: [Accessory.Part] = []
             for member in members.sorted(by: { a, _ in a["Part Identifier"] as? String != "Case" }) {

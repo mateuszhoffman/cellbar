@@ -28,6 +28,7 @@ A calm menu bar battery for macOS 26 and later. It cannot go on the App Store be
 - Never show a number the hardware didn't give. Say "Not available" or call it an estimate.
 - Text sits on the system material; Liquid Glass is for buttons only.
 - Menu bar icon: six styles in `BatteryIcon.swift`, every one a set of cells (Bars is the default). Shared rules: flat, no outlines, the number beside the cells, green only while charging (can be switched off), red only when low. Already tried and rejected: a number inside the battery, thin outlines, a bolt crammed beside the number, styles that aren't cells.
+- Every text people read goes through `String(localized:)` or a SwiftUI literal, with Polish, German and Spanish in `Sources/Localizable.xcstrings`. Whole sentences only, percentages through `Wording.percent`, Apple's own terms for macOS features. `-AppleLanguages '(pl)'` shows a language.
 - The gear opens the Settings page directly, never a menu. Quit and Open at Login must stay on that page and in the right-click menu.
 
 History is in `~/Library/Application Support/Cellbar`.

@@ -7,10 +7,10 @@ enum Readout: String, CaseIterable, Identifiable {
     var id: Self { self }
     var label: String {
         switch self {
-        case .icon: "Icon only"
-        case .percent: "Percent"
-        case .time: "Time left"
-        case .watts: "Watts"
+        case .icon: String(localized: "Icon only")
+        case .percent: String(localized: "Percent")
+        case .time: String(localized: "Time left")
+        case .watts: String(localized: "Watts")
         }
     }
 }
@@ -208,16 +208,16 @@ final class Store {
     }
 
     func setLimit(_ percent: Int) {
-        change("macOS didn't accept that limit.", { NativePower.setChargeLimit(percent) },
+        change(String(localized: "macOS didn't accept that limit."), { NativePower.setChargeLimit(percent) },
                worked: { $0.limit?.percent == percent })
     }
 
-    func topUp() { change("macOS didn't start the top-up.", { NativePower.pauseChargeLimit() }, worked: { $0.limit?.target == 100 }) }
-    func endTopUp() { change("macOS didn't restore the limit.", { NativePower.resumeChargeLimit() }, worked: { $0.limit?.paused == false }) }
+    func topUp() { change(String(localized: "macOS didn't start the top-up."), { NativePower.pauseChargeLimit() }, worked: { $0.limit?.target == 100 }) }
+    func endTopUp() { change(String(localized: "macOS didn't restore the limit."), { NativePower.resumeChargeLimit() }, worked: { $0.limit?.paused == false }) }
 
     func toggleLowPower() {
         let on = !power.lowPowerMode
-        change("macOS didn't switch Low Power Mode.", { NativePower.setLowPowerMode(on) }, worked: { $0.power.lowPowerMode == on })
+        change(String(localized: "macOS didn't switch Low Power Mode."), { NativePower.setLowPowerMode(on) }, worked: { $0.power.lowPowerMode == on })
     }
 
     func openBatterySettings() { openSettings("com.apple.Battery-Settings.extension") }
@@ -231,7 +231,7 @@ final class Store {
         Task {
             alerts = on ? await alarm.allowed() : false
             defaults.set(alerts, forKey: "alerts")
-            problem = on && !alerts ? "Notifications are off for Cellbar in System Settings." : nil
+            problem = on && !alerts ? String(localized: "Notifications are off for Cellbar in System Settings.") : nil
         }
     }
 
@@ -239,7 +239,7 @@ final class Store {
         guard !isDemo else { return }
         do {
             if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
-        } catch { problem = "macOS didn't change the login setting." }
+        } catch { problem = String(localized: "macOS didn't change the login setting.") }
         opensAtLogin = SMAppService.mainApp.status == .enabled
     }
 }

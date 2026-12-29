@@ -5,7 +5,7 @@ struct TopicRow<Detail: View>: View {
     let store: Store
     let topic: Topic
     let symbol: String
-    let title: String
+    let title: LocalizedStringResource
     let value: String
     var tint: Color?
     @ViewBuilder var detail: Detail
@@ -46,7 +46,7 @@ struct TopicRow<Detail: View>: View {
 }
 
 private struct Line: View {
-    let label: String
+    let label: LocalizedStringResource
     let value: String
     var body: some View {
         HStack {
@@ -60,10 +60,11 @@ private struct Line: View {
 }
 
 private struct Note: View {
-    let text: String
-    init(_ text: String) { self.text = text }
+    let text: Text
+    init(_ text: LocalizedStringResource) { self.text = Text(text) }
+    init(ready text: String) { self.text = Text(text) }
     var body: some View {
-        Text(text).font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        text.font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -81,8 +82,8 @@ struct PowerRow: View {
                 if battery < -0.5 { Line(label: "Going into the battery", value: Wording.watts(battery)) }
                 if battery > 0.5 { Line(label: "Coming from the battery", value: Wording.watts(battery)) }
                 if let adapter = power.adapter {
-                    Line(label: "Charger", value: Wording.adapter(adapter).isEmpty ? "Connected" : Wording.adapter(adapter))
-                    if let agreed = Wording.negotiated(adapter) { Line(label: "Agreed with the Mac", value: agreed) }
+                    Line(label: "Charger", value: Wording.adapter(adapter).isEmpty ? String(localized: "Connected") : Wording.adapter(adapter))
+                    if let agreed = Wording.negotiated(adapter) { Line(label: "Charger mode", value: agreed) }
                 }
                 if battery > 0.5 { Note("The charger can't keep up, so the battery is helping.") }
             } else {
@@ -92,14 +93,14 @@ struct PowerRow: View {
                     Line(label: "Time left, says macOS", value: Wording.duration(minutes))
                 }
             }
-            Note(["Watts are measured.", store.forecast.map(Wording.forecastSource)].compactMap(\.self).joined(separator: " "))
+            Note(ready: [String(localized: "Watts are measured."), store.forecast.map(Wording.forecastSource)].compactMap(\.self).joined(separator: " "))
         }
     }
 
     private var summary: String {
         let power = store.power
-        if power.pluggedIn { return power.inputWatts.map { "\(Wording.watts($0)) in" } ?? Wording.watts(power.macWatts) }
-        return power.batteryWatts.map { "\(Wording.watts($0)) out" } ?? "Not available"
+        if power.pluggedIn { return power.inputWatts.map { String(localized: "\(Wording.watts($0)) in") } ?? Wording.watts(power.macWatts) }
+        return power.batteryWatts.map { String(localized: "\(Wording.watts($0)) out") } ?? Wording.notAvailable
     }
 }
 
@@ -117,7 +118,7 @@ private struct SplitBar: View {
         }
         .frame(height: 6)
         .padding(.bottom, 2)
-        .accessibilityLabel("\(Int((mac / (mac + battery) * 100).rounded()))% to the Mac, the rest into the battery")
+        .accessibilityLabel("\(Wording.percent(Int((mac / (mac + battery) * 100).rounded()))) to the Mac, the rest into the battery")
     }
 }
 
@@ -127,10 +128,10 @@ struct AppsRow: View {
     var body: some View {
         let top = store.apps.first
         TopicRow(store: store, topic: .apps, symbol: "cpu", title: "Using most",
-                 value: top.map { $0.watts < 0.1 ? "Nothing much" : $0.name } ?? "Measuring…") {
+                 value: top.map { $0.watts < 0.1 ? String(localized: "Nothing much") : $0.name } ?? String(localized: "Measuring…")) {
             let shown = store.apps.prefix(5)
             ForEach(shown) { app in AppLine(app: app, share: app.watts / max(shown.first?.watts ?? 1, 0.01), store: store) }
-            Note(Wording.appsNote(apps: store.apps.reduce(0) { $0 + $1.watts }, mac: store.power.macWatts))
+            Note(ready: Wording.appsNote(apps: store.apps.reduce(0) { $0 + $1.watts }, mac: store.power.macWatts))
         }
     }
 }
@@ -153,7 +154,7 @@ private struct AppLine: View {
             } else {
                 Capsule().fill(.primary.opacity(0.3)).frame(width: max(2, 44 * share), height: 4).accessibilityHidden(true)
             }
-            Text(app.watts < 0.05 ? "< 0.1 W" : Wording.watts(app.watts))
+            Text(app.watts < 0.05 ? "< \(Wording.watts(0.1))" : Wording.watts(app.watts))
                 .monospacedDigit().foregroundStyle(.secondary).frame(width: 52, alignment: .trailing)
         }
         .frame(height: 20)
@@ -189,12 +190,12 @@ struct HealthRow: View {
     var body: some View {
         let power = store.power, hot = (power.temperature ?? 0) >= Wording.hot
         TopicRow(store: store, topic: .health, symbol: hot ? "thermometer.high" : "heart", title: "Battery health",
-                 value: hot ? "Warm, \(Wording.temperature(power.temperature ?? 0))" : power.healthPercent.map { "\($0)%" } ?? "Not available",
+                 value: hot ? String(localized: "Warm, \(Wording.temperature(power.temperature ?? 0))") : power.healthPercent.map(Wording.percent) ?? Wording.notAvailable,
                  tint: hot ? .orange : nil) {
             Text(Wording.health(percent: power.healthPercent, cycles: power.cycles, temperature: power.temperature, lost: store.lost))
                 .fixedSize(horizontal: false, vertical: true)
             if store.days.count >= 7 { HealthTrend(days: store.days) }
-            Line(label: "Holds, compared with new", value: power.healthPercent.map { "\($0)%" } ?? "Not available")
+            Line(label: "Holds, compared with new", value: power.healthPercent.map(Wording.percent) ?? Wording.notAvailable)
             if let cycles = power.cycles { Line(label: "Charge cycles", value: cycles.formatted()) }
             if let temperature = power.temperature { Line(label: "Temperature", value: Wording.temperature(temperature)) }
             if store.days.count < 7 { Note("One reading a day is saved from now on. The trend line appears after a week.") }
@@ -223,12 +224,12 @@ private struct HealthTrend: View {
             HStack {
                 Text(days.first.flatMap { History.date($0.day) } ?? .now, format: .dateTime.month().day().year())
                 Spacer()
-                Text("Dashed line: 80%, worn")
+                Text("Dashed line: \(Wording.percent(80)), worn")
             }
             .font(.system(size: 11)).foregroundStyle(.secondary)
         }
         .accessibilityElement()
-        .accessibilityLabel("Health went from \(days.first?.percent ?? 0)% to \(days.last?.percent ?? 0)%")
+        .accessibilityLabel("Health went from \(Wording.percent(days.first?.percent ?? 0)) to \(Wording.percent(days.last?.percent ?? 0))")
     }
 }
 
@@ -240,12 +241,13 @@ struct LimitRow: View {
             TopicRow(store: store, topic: .limit, symbol: "battery.75percent", title: "Charge limit",
                      value: Wording.limit(limit)) {
                 Picker("Charge limit", selection: Binding(get: { limit.on ? limit.percent : 100 }, set: { store.setLimit($0) })) {
-                    ForEach(limit.options, id: \.self) { Text($0 == 100 ? "Off" : "\($0)%").tag($0) }
+                    // Without the space some languages put before %, or five choices don't fit.
+                    ForEach(limit.options, id: \.self) { Text($0 == 100 ? String(localized: "Off") : "\($0)%").tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .disabled(store.busy)
-                Note(Wording.limitNote(limit))
+                Note(ready: Wording.limitNote(limit))
             }
         }
     }
@@ -263,7 +265,7 @@ struct AccessoryList: View {
                     line(item, item.shortParts, fixed: true)
                     line(item, item.shortParts, fixed: false)
                 }
-                .help(item.parts.map { [$0.label, "\($0.percent)%", $0.charging ? "charging" : nil].compactMap(\.self).joined(separator: " ") }.joined(separator: ", "))
+                .help(item.parts.map { [$0.shownLabel, Wording.percent($0.percent), $0.charging ? String(localized: "charging") : nil].compactMap(\.self).joined(separator: " ") }.joined(separator: ", "))
                 .frame(height: 26)
                 .accessibilityElement(children: .combine)
             }
@@ -283,9 +285,9 @@ struct AccessoryList: View {
             HStack(spacing: 7) {
                 ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
                     HStack(spacing: 3) {
-                        if let label = part.label { Text(label).foregroundStyle(.tertiary) }
+                        if let label = part.shownLabel { Text(label).foregroundStyle(.tertiary) }
                         if part.charging { Image(systemName: "bolt.fill").font(.system(size: 9)).foregroundStyle(.green).accessibilityLabel("charging") }
-                        Text("\(part.percent)%").monospacedDigit().foregroundStyle(part.low ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                        Text(Wording.percent(part.percent)).monospacedDigit().foregroundStyle(part.low ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
                     }
                 }
             }
