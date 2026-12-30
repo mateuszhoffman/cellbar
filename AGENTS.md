@@ -16,7 +16,7 @@ A calm menu bar battery for macOS 26 and later. It cannot go on the App Store be
 - Temperature: SMC `TB0T` to `TB2T`. macOS 27 removed it from IOKit and moved the gauge into `BatteryData`.
 - First use: `DateOfFirstUse` in `BatteryData` of `AppleSmartBatteryPack`, seconds since 2001, midnight UTC. Hidden when missing or 0.
 - Service recommended: `system_profiler -json SPPowerDataType`, at launch and then at most once a day when the panel opens. The power source list doesn't carry it on macOS 27.
-- "Is charging" from macOS can trail the real current by 40 s, so the current counts too.
+- "Is charging" from macOS can trail the real current by 40 s, so the current counts too. At the limit macOS tops up in bursts (measured: 4 minutes at 19 W, then a wobble of up to 9 W either way), so there it is always "holding", whatever the flag or the current says.
 - Time left: charge counted over up to 15 minutes, macOS's estimate for the first 4.
 - App use: `proc_pid_rusage` energy, own processes only, no screen or GPU. Always say so.
 - macOS ignores its own charge limit now and then to calibrate, yet still reports it as on. Only `chargingState` (18) tells; it can change a minute after plugging in.

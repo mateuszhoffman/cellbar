@@ -68,6 +68,31 @@ struct StateTests {
         #expect(PowerState(PowerSnapshot(percent: 80), limit: limit) == .battery)
     }
 
+    /// Reported: hours on the charger at the 80% limit and still "Charging". macOS kept topping the battery up: minutes at
+    /// 19 W, then a current that wobbled around zero, with its flag switching on and off. These are readings from that Mac.
+    @Test func restingAtTheLimitIsHolding() {
+        for watts in [-7.4, -4.8, -2.4, -0.2, 0.5, 3.6, 5.6, 8.7] {
+            for flag in [true, false] {
+                let charging = PowerReader.isCharging(flag: flag, pluggedIn: true, batteryWatts: watts)
+                func state(_ percent: Int, _ limit: ChargeLimit?) -> PowerState {
+                    PowerState(PowerSnapshot(percent: percent, pluggedIn: true, charging: charging, batteryWatts: watts), limit: limit)
+                }
+                #expect(state(80, limit) == .holding(80))
+                #expect(state(81, limit) == .holding(80))
+                #expect(state(100, nil) == .full)
+            }
+        }
+        for watts in [-27.8, -19.1, -13.2] {
+            let topping = PowerSnapshot(percent: 80, pluggedIn: true, charging: true, batteryWatts: watts)
+            #expect(PowerState(topping, limit: limit) == .holding(80))
+            #expect(PowerState(topping, limit: nil) == .charging)
+        }
+        // Real charging still shows: well past the limit, up to 100%, and with a weak charger below the limit.
+        #expect(PowerState(PowerSnapshot(percent: 85, pluggedIn: true, charging: true, batteryWatts: -40), limit: limit) == .pastLimit(80))
+        #expect(PowerState(PowerSnapshot(percent: 100, pluggedIn: true, charging: true, batteryWatts: -40), limit: nil) == .charging)
+        #expect(PowerState(PowerSnapshot(percent: 60, pluggedIn: true, charging: true, batteryWatts: -4), limit: limit) == .charging)
+    }
+
     /// Seen on a real charger: 71 W going in while macOS still said "not charging".
     @Test func trustsTheCurrentBeforeTheFlag() {
         #expect(PowerReader.isCharging(flag: false, pluggedIn: true, batteryWatts: -71))
@@ -97,7 +122,7 @@ struct StateTests {
     @Test func neverCallsItPlainChargingAboveTheLimit() {
         func state(_ percent: Int) -> PowerState { PowerState(PowerSnapshot(percent: percent, pluggedIn: true, charging: true), limit: limit) }
         #expect(state(79) == .charging)
-        #expect(state(81) == .charging, "one percent over is normal")
+        #expect(state(81) == .holding(80), "one percent over is normal")
         #expect(state(100) == .pastLimit(80))
     }
 

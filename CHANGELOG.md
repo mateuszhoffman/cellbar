@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.1 (2026-12-30)
+
+- At your charge limit, Cellbar now says it is holding there. It could say "Charging" for hours, because macOS keeps topping the battery up in small bursts to stay at the limit.
+
 ## 0.13.0 (2026-12-30)
 
 - Updating takes one click. A second question, "Install and Relaunch", could hide behind other windows, and the update then never finished. You may see it one last time while updating to this version.

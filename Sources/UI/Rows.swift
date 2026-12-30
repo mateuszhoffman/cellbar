@@ -85,7 +85,7 @@ struct PowerRow: View {
                     Line(label: "Charger", value: Wording.adapter(adapter).isEmpty ? String(localized: "Connected") : Wording.adapter(adapter))
                     if let agreed = Wording.negotiated(adapter) { Line(label: "Charger mode", value: agreed) }
                 }
-                if battery > 0.5 { Note("The charger can't keep up, so the battery is helping.") }
+                if battery > PowerSnapshot.wobble || (battery > 0.5 && store.state == .waiting) { Note("The charger can't keep up, so the battery is helping.") }
             } else {
                 Line(label: "Leaving the battery", value: Wording.watts(power.batteryWatts))
                 Line(label: "The Mac is using", value: Wording.watts(power.macWatts))

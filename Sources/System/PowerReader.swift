@@ -69,7 +69,7 @@ enum PowerReader {
 
     /// macOS's charging flag can trail the real current by most of a minute after plugging in.
     nonisolated static func isCharging(flag: Bool, pluggedIn: Bool, batteryWatts: Double?) -> Bool {
-        pluggedIn && (flag || (batteryWatts ?? 0) < -2)
+        pluggedIn && (flag || (batteryWatts ?? 0) < -PowerSnapshot.wobble)
     }
 
     private static func internalBattery() -> [String: Any]? {

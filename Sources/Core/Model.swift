@@ -31,6 +31,9 @@ nonisolated struct PowerSnapshot: Equatable, Sendable {
     var firstUse: Date?
     var temperature: Double?
     var lowPowerMode = false
+
+    /// Watts. With the battery resting on a charger, the current still wobbles around zero as the load jumps, up to 9 W either way.
+    static let wobble = 10.0
 }
 
 nonisolated struct ChargeLimit: Equatable, Sendable {
@@ -66,8 +69,12 @@ nonisolated enum PowerState: Equatable, Sendable {
 
     init(_ power: PowerSnapshot, limit: ChargeLimit?) {
         let target = limit?.target ?? 100
+        // At the limit macOS tops the battery up in bursts for hours, 20 W or next to nothing. That is how it holds the level.
+        let atLimit = target < 100 && (target..<target + 2).contains(power.percent)
+        // Elsewhere above the target, macOS's charging flag can follow the wobble, so only a real flow counts.
+        let settled = atLimit || power.percent >= target && power.batteryWatts.map { $0 > -PowerSnapshot.wobble } == true
         if !power.pluggedIn { self = .battery }
-        else if power.charging {
+        else if power.charging, !settled {
             // The battery is the judge: well above the limit and still filling means the limit isn't being kept.
             self = limit?.calibrating == true ? .calibrating : power.percent >= target + 2 ? .pastLimit(target) : .charging
         }
