@@ -27,6 +27,8 @@ final class Store {
     private(set) var levels: [LevelPoint] = []
     private(set) var days: [HealthDay] = []
     private(set) var lost: (points: Int, days: Int)?
+    /// macOS's own verdict on the battery.
+    private(set) var needsService = false
     /// Set when macOS refused something, with a way out.
     private(set) var problem: String?
     private(set) var busy = false
@@ -52,6 +54,7 @@ final class Store {
     @ObservationIgnored private var ticks = 0
     @ObservationIgnored private var lastScan = Date.distantPast
     @ObservationIgnored private var limitRead = Date.distantPast
+    @ObservationIgnored private var serviceRead = Date.distantPast
     @ObservationIgnored private var panelOpen = false
     @ObservationIgnored private var screenOn = true
     @ObservationIgnored private let alarm = Alarm()
@@ -67,8 +70,8 @@ final class Store {
         usesColour = defaults.object(forKey: "usesColour") as? Bool ?? true
         alerts = defaults.bool(forKey: "alerts")
         if let demo {
-            (power, limit, forecast, apps, accessories, levels, days, lost) =
-                (demo.power, demo.limit, demo.forecast, demo.apps, demo.accessories, demo.levels, demo.days, demo.lost)
+            (power, limit, forecast, apps, accessories, levels, days, lost, needsService) =
+                (demo.power, demo.limit, demo.forecast, demo.apps, demo.accessories, demo.levels, demo.days, demo.lost, demo.needsService)
         }
     }
 
@@ -77,6 +80,7 @@ final class Store {
     func start() {
         guard !isDemo else { return }
         refresh()
+        loadService()
         events = PowerEvents { [weak self] in self?.refresh() }
         let center = NotificationCenter.default, workspace = NSWorkspace.shared.notificationCenter
         center.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { [weak self] _ in
@@ -162,6 +166,7 @@ final class Store {
         refresh()
         scan()
         loadLimit()
+        loadService()
         retime()
     }
 
@@ -170,6 +175,13 @@ final class Store {
         open = nil
         showsSettings = false
         retime()
+    }
+
+    /// Changes once in a battery's life, so once a day is plenty.
+    private func loadService() {
+        guard power.hasBattery, Date.now.timeIntervalSince(serviceRead) >= 86400 else { return }
+        serviceRead = .now
+        Task { if let answer = await ServiceAdvice.read() { needsService = answer } }
     }
 
     // MARK: Controls

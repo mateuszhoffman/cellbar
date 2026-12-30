@@ -10,8 +10,9 @@ struct Demo {
     var levels: [LevelPoint] = []
     var days: [HealthDay] = []
     var lost: (points: Int, days: Int)?
+    var needsService = false
 
-    static let names = ["battery", "low", "charging", "holding", "topup", "calibrating", "weak", "worn", "long", "first", "none"]
+    static let names = ["battery", "low", "charging", "holding", "topup", "calibrating", "weak", "worn", "service", "long", "first", "none"]
 
     /// --demo NAME [--open power|apps|health|limit] [--settings] [--light|--dark] [--cycles N], or --panel [SECONDS] to open the real one after a while.
     struct Options {
@@ -39,7 +40,7 @@ struct Demo {
 
     init(named name: String, now: Date = .now) {
         power = PowerSnapshot(date: now, percent: 64, systemMinutes: 455, macWatts: 8.9, batteryWatts: 9.2, chargeNow: 5500, chargeFull: 8600,
-                              healthPercent: 97, cycles: 84, temperature: 30.5)
+                              healthPercent: 97, cycles: 84, firstUse: now.addingTimeInterval(-210 * 86400), temperature: 30.5)
         limit = ChargeLimit(percent: 80, options: [80, 85, 90, 95, 100], on: true, paused: false)
         forecast = Forecast(minutes: 385, target: 0, source: .trend(minutes: 14))
         apps = [("Safari", "/System/Cryptexes/App/System/Applications/Safari.app", 2.4), ("Xcode", "/Applications/Xcode.app", 1.1), ("Music", "/System/Applications/Music.app", 0.42),
@@ -92,6 +93,13 @@ struct Demo {
             (power.healthPercent, power.cycles, power.temperature) = (78, 1042, 41.2)
             days = (0..<700).map { HealthDay(day: History.day(now.addingTimeInterval(Double($0 - 699) * 86400)), percent: 96 - $0 / 39, cycles: 300 + $0) }
             lost = (17, 699)
+            power.firstUse = now.addingTimeInterval(-1100 * 86400)
+        case "service":
+            (power.healthPercent, power.cycles) = (82, 690)
+            days = (0..<700).map { HealthDay(day: History.day(now.addingTimeInterval(Double($0 - 699) * 86400)), percent: 96 - $0 / 50, cycles: 200 + $0 * 7 / 10) }
+            lost = (14, 699)
+            power.firstUse = now.addingTimeInterval(-900 * 86400)
+            needsService = true
         case "long":
             apps[0].name = "Visual Studio Code — Insiders Edition With A Very Long Name"
             accessories = (0..<6).map { index in

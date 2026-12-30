@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import Testing
+import Sparkle
 @testable import Cellbar
 
 private let start = Date(timeIntervalSince1970: 1_800_000_000)
@@ -178,6 +179,23 @@ struct WordingTests {
         #expect(Wording.health(percent: 78, cycles: 900, temperature: 26, lost: (3, 300)).contains("replacement"))
         #expect(Wording.health(percent: 100, cycles: 6, temperature: 43, lost: nil).contains("warm"))
         #expect(Wording.health(percent: nil, cycles: nil, temperature: nil, lost: nil).contains("isn't reporting"))
+        #expect(Wording.health(percent: 97, cycles: 6, temperature: 26, lost: nil, needsService: true).contains("serviced"))
+    }
+
+    @Test(arguments: [("Good", false), ("Fair", true), ("Poor", true), ("Check Battery", true), ("Something new", nil)] as [(String, Bool?)])
+    func readsTheServiceVerdict(word: String, expected: Bool?) {
+        let report = #"{"SPPowerDataType":[{"_name":"spbattery_information","sppower_battery_health_info":{"sppower_battery_health":"\#(word)"}},{"_name":"sppower_information"}]}"#
+        #expect(ServiceAdvice.parse(Data(report.utf8)) == expected)
+        #expect(ServiceAdvice.parse(Data()) == nil)
+    }
+
+    @Test func firstUseIsADateOrNothing() throws {
+        let now = Date(timeIntervalSinceReferenceDate: 820_000_000)
+        let date = try #require(PowerReader.firstUse(seconds: 819_590_400, now: now))
+        #expect(Wording.month(date) == "December 2026")
+        // Midnight UTC on the 1st is still the month before in America.
+        #expect(Wording.month(Date(timeIntervalSinceReferenceDate: 820_454_400)) == "January 2027")
+        for seconds in [nil, 0, 900_000_000] as [Double?] { #expect(PowerReader.firstUse(seconds: seconds, now: now) == nil) }
     }
 }
 
@@ -209,8 +227,9 @@ struct LanguageTests {
         for state in ["On battery, Low Power Mode", "On battery"] { #expect(width(state) + width("left at this pace") < 280, "\(state)") }
         for state in ["Charging", "Charging to calibrate", "Charging past your %@ limit"] { #expect(width(state) + width("until %@") < 280, "\(state)") }
         for label in ["From the charger", "The Mac is using", "Going into the battery", "Coming from the battery", "Charger mode", "Leaving the battery",
-                      "Time left, says macOS", "Holds, compared with new", "Charge cycles"] { #expect(width(label) < 175, "\(label)") }
+                      "Time left, says macOS", "Holds, compared with new", "Charge cycles", "First use"] { #expect(width(label) < 175, "\(label)") }
         for value in ["Paused to calibrate", "Paused for a top-up"] { #expect(width("Charge limit") + width(value) < 225, "\(value)") }
+        #expect(width("Battery health") + width("Needs service") < 212)
         for choice in ["Icon only", "Percent", "Time left", "Watts"] { #expect(width(choice) < 66, "\(choice)") }
         for setting in ["Green while charging", "Warn me when low or hot", "Open at login", "Check for updates daily"] { #expect(width(setting) < 235, "\(setting)") }
         #expect(width("Quit Cellbar") + width("Check for Updates") < 235)
@@ -292,6 +311,13 @@ struct UpdateTests {
         #expect(info["SUFeedURL"] as? String == "https://github.com/mateuszhoffman/cellbar/releases/latest/download/appcast.xml")
         #expect((info["SUPublicEDKey"] as? String).flatMap { Data(base64Encoded: $0) }?.count == 32)
         #expect(info["CFBundleVersion"] as? String == info["CFBundleShortVersionString"] as? String)
+    }
+
+    /// Reported: "Install Update" was clicked and nothing happened, because a second question waited behind other windows.
+    @Test func oneClickInstalls() {
+        var answer: SPUUserUpdateChoice?
+        OneClickDriver(hostBundle: .main, delegate: nil).showReady { answer = $0 }
+        #expect(answer == .install)
     }
 }
 
@@ -402,6 +428,11 @@ struct HardwareTests {
         #expect(power.healthPercent != nil)
         #expect(power.chargeNow != nil)
         #expect(power.temperature.map { $0 > 5 && $0 < 60 } == true)
+    }
+
+    @Test func macOSGivesAVerdict() async {
+        guard PowerReader.read().hasBattery else { return }
+        #expect(await ServiceAdvice.read() != nil)
     }
 
     @Test func helpersBelongToTheirApp() {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.0 (2026-12-30)
+
+- Updating takes one click. A second question, "Install and Relaunch", could hide behind other windows, and the update then never finished. You may see it one last time while updating to this version.
+- Battery health says when macOS recommends having the battery serviced.
+- Battery health shows the month the battery was first used, on Macs that record it.
+
 ## 0.12.0 (2026-12-29)
 
 - Cellbar speaks Polish, German and Spanish. It follows the language of your Mac, or the one you choose for it in System Settings > General > Language & Region.

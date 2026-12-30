@@ -27,6 +27,8 @@ nonisolated struct PowerSnapshot: Equatable, Sendable {
     var chargeFull: Double?
     var healthPercent: Int?
     var cycles: Int?
+    /// The battery's own record of its first day in use, at midnight UTC.
+    var firstUse: Date?
     var temperature: Double?
     var lowPowerMode = false
 }

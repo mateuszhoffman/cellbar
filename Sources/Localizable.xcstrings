@@ -1128,6 +1128,28 @@
         }
       }
     },
+    "First use" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ersteinsatz"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primer uso"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pierwsze użycie"
+          }
+        }
+      }
+    },
     "From the charger" : {
       "localizations" : {
         "de" : {
@@ -1549,6 +1571,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Niskie zużycie energii"
+          }
+        }
+      }
+    },
+    "macOS recommends having this battery serviced. Apple can test it and replace it if needed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS empfiehlt einen Service für diese Batterie. Apple kann sie prüfen und bei Bedarf austauschen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS recomienda llevar esta batería a revisión. Apple puede comprobarla y cambiarla si hace falta."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS zaleca serwis tej baterii. Apple może ją sprawdzić i w razie potrzeby wymienić."
           }
         }
       }
@@ -2153,6 +2197,28 @@
         }
       },
       "comment" : "Right earbud"
+    },
+    "Needs service" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Service empfohlen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisar"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zalecany serwis"
+          }
+        }
+      }
     },
     "Settings" : {
       "localizations" : {

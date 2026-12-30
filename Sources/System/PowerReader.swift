@@ -28,6 +28,8 @@ enum PowerReader {
             power.healthPercent = min(100, Int((holds / design * 100).rounded()))
         }
 
+        power.firstUse = firstUse
+
         let smc = SMC.shared
         power.macWatts = smc.value("PSTR").flatMap { $0 > 0 ? $0 : nil }
         let cells = ["TB0T", "TB1T", "TB2T"].compactMap(smc.value).filter { $0 > 1 && $0 < 90 }
@@ -39,6 +41,22 @@ enum PowerReader {
             power.adapter = adapter()
         }
         return power
+    }
+
+    /// Never changes, so it is read once. Missing or zero on some Macs.
+    private static let firstUse: Date? = {
+        let pack = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBatteryPack"))
+        guard pack != 0 else { return nil }
+        defer { IOObjectRelease(pack) }
+        let data = IORegistryEntryCreateCFProperty(pack, "BatteryData" as CFString, nil, 0)?.takeRetainedValue() as? [String: Any]
+        return firstUse(seconds: (data?["DateOfFirstUse"] as? NSNumber)?.doubleValue, now: .now)
+    }()
+
+    /// Seconds since 2001. A date from before Apple silicon or from the future is a gauge that doesn't know.
+    nonisolated static func firstUse(seconds: Double?, now: Date) -> Date? {
+        guard let seconds, seconds > 599_616_000 else { return nil }
+        let date = Date(timeIntervalSinceReferenceDate: seconds)
+        return date <= now ? date : nil
     }
 
     /// Live current and voltage from the battery gauge, in both directions. The SMC's own "battery power" sensor

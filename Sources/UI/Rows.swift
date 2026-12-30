@@ -188,15 +188,16 @@ struct HealthRow: View {
     let store: Store
 
     var body: some View {
-        let power = store.power, hot = (power.temperature ?? 0) >= Wording.hot
-        TopicRow(store: store, topic: .health, symbol: hot ? "thermometer.high" : "heart", title: "Battery health",
-                 value: hot ? String(localized: "Warm, \(Wording.temperature(power.temperature ?? 0))") : power.healthPercent.map(Wording.percent) ?? Wording.notAvailable,
-                 tint: hot ? .orange : nil) {
-            Text(Wording.health(percent: power.healthPercent, cycles: power.cycles, temperature: power.temperature, lost: store.lost))
+        let power = store.power, hot = (power.temperature ?? 0) >= Wording.hot, service = store.needsService
+        TopicRow(store: store, topic: .health, symbol: service ? "exclamationmark.triangle" : hot ? "thermometer.high" : "heart", title: "Battery health",
+                 value: service ? String(localized: "Needs service") : hot ? String(localized: "Warm, \(Wording.temperature(power.temperature ?? 0))") : power.healthPercent.map(Wording.percent) ?? Wording.notAvailable,
+                 tint: service || hot ? .orange : nil) {
+            Text(Wording.health(percent: power.healthPercent, cycles: power.cycles, temperature: power.temperature, lost: store.lost, needsService: service))
                 .fixedSize(horizontal: false, vertical: true)
             if store.days.count >= 7 { HealthTrend(days: store.days) }
             Line(label: "Holds, compared with new", value: power.healthPercent.map(Wording.percent) ?? Wording.notAvailable)
             if let cycles = power.cycles { Line(label: "Charge cycles", value: cycles.formatted()) }
+            if let firstUse = power.firstUse { Line(label: "First use", value: Wording.month(firstUse)) }
             if let temperature = power.temperature { Line(label: "Temperature", value: Wording.temperature(temperature)) }
             if store.days.count < 7 { Note("One reading a day is saved from now on. The trend line appears after a week.") }
         }

@@ -89,7 +89,13 @@ nonisolated enum Wording {
 
     static let hot = 40.0
 
-    static func health(percent: Int?, cycles: Int?, temperature: Double?, lost: (points: Int, days: Int)?) -> String {
+    /// "December 2026". The battery stores a day in UTC, so the month is read there too.
+    static func month(_ date: Date) -> String {
+        date.formatted(Date.FormatStyle(locale: locale, timeZone: .gmt).month(.wide).year())
+    }
+
+    static func health(percent: Int?, cycles: Int?, temperature: Double?, lost: (points: Int, days: Int)?, needsService: Bool = false) -> String {
+        if needsService { return String(localized: "macOS recommends having this battery serviced. Apple can test it and replace it if needed.") }
         if let temperature, temperature >= hot { return String(localized: "The battery is warm. Heat ages it faster, so give the Mac some air.") }
         guard let percent else { return String(localized: "macOS isn't reporting this battery's capacity.") }
         if percent < 80 { return String(localized: "It holds noticeably less than when new. A replacement would bring back full days.") }

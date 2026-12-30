@@ -17,7 +17,7 @@
 - Level and time left, worked out from the last 15 minutes of real use. For the first few minutes it uses macOS's own estimate and says so.
 - Live power: watts from the charger, watts the Mac is using, and watts going in or out of the battery.
 - The apps using the most processor energy.
-- Battery health, with its trend since you installed Cellbar and a sentence on what it means.
+- Battery health, with its trend since you installed Cellbar, the month the battery was first used and a sentence on what it means. If macOS recommends service, Cellbar says so.
 - AirPods, keyboards, mice and other accessories that report a battery.
 - macOS's charge limit, plus a one-click top up to 100%.
 

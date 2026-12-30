@@ -14,6 +14,8 @@ A calm menu bar battery for macOS 26 and later. It cannot go on the App Store be
 - Level, charger, accessories: IOKit power sources (type 4 = accessories, not in the public header).
 - Live watts: SMC, read only. `PSTR` Mac, `PDTR` charger in, `B0AC` x `B0AV` battery in both directions. Not `PPBR`: it only sees draining.
 - Temperature: SMC `TB0T` to `TB2T`. macOS 27 removed it from IOKit and moved the gauge into `BatteryData`.
+- First use: `DateOfFirstUse` in `BatteryData` of `AppleSmartBatteryPack`, seconds since 2001, midnight UTC. Hidden when missing or 0.
+- Service recommended: `system_profiler -json SPPowerDataType`, at launch and then at most once a day when the panel opens. The power source list doesn't carry it on macOS 27.
 - "Is charging" from macOS can trail the real current by 40 s, so the current counts too.
 - Time left: charge counted over up to 15 minutes, macOS's estimate for the first 4.
 - App use: `proc_pid_rusage` energy, own processes only, no screen or GPU. Always say so.
@@ -23,7 +25,7 @@ A calm menu bar battery for macOS 26 and later. It cannot go on the App Store be
 ## Rules
 - This repository is public. No personal data, team IDs or real battery history: signing goes in `Local.xcconfig`, screenshots come from `--demo`, downloads from `tools/release.sh`.
 - No timers with the panel closed, except Sparkle's daily check, every 5 s when the menu bar shows watts, and up to five one-off looks in the 45 s after plugging in (`PlugInWatch`), because the current starts after macOS's plug-in event.
-- Updates: Sparkle in `Updater.swift`, its keys in `Info.plist`, the feed (`appcast.xml`) attached to every GitHub release. Never change `SUPublicEDKey`: installed copies would refuse every later update. Scheduled checks never open a window; the panel shows one line.
+- Updates: Sparkle in `Updater.swift`, its keys in `Info.plist`, the feed (`appcast.xml`) attached to every GitHub release. Never change `SUPublicEDKey`: installed copies would refuse every later update. Scheduled checks never open a window; the panel shows one line. "Install Update" is the only click (`OneClickDriver`). Before a release, run a copy with its own bundle ID, a lower version and a local feed with `--update`: it has to come back as the new version.
 - No SMC writes and no privileged helper.
 - Never show a number the hardware didn't give. Say "Not available" or call it an estimate.
 - Text sits on the system material; Liquid Glass is for buttons only.
